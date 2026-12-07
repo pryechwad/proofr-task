@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Area, AreaChart, CartesianGrid, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowRight, ArrowUpRight, CalendarClock, Check, GraduationCap, KanbanSquare, MailCheck, ShieldCheck, Sparkles, Target, Upload } from 'lucide-react';
 import { api } from '@/services/api';
 import { useAuth } from '@/context/auth';
@@ -152,10 +153,116 @@ function Funnel({ t }: { t: AnalyticsOverview['totals'] }) {
   );
 }
 
+const SERIES = [
+  { key: 'outreach', label: 'Added to pipeline', color: '#257de0' },
+  { key: 'drafts', label: 'Drafts saved', color: '#f47230' },
+  { key: 'testSends', label: 'Test sends', color: '#00b894' },
+] as const;
+
+function ActivityChart({ data }: { data: AnalyticsOverview['monthly'] }) {
+  const rows = data.map((d) => {
+    const dt = new Date(/^\d{4}-\d{2}$/.test(d.month) ? `${d.month}-01T00:00:00` : d.month);
+    return { ...d, label: Number.isNaN(dt.getTime()) ? d.month : dt.toLocaleDateString('en-IN', { month: 'short' }) };
+  });
+  const total = data.reduce((a, d) => a + d.outreach + d.drafts + d.testSends, 0);
+  return (
+    <Panel
+      title="Outreach activity"
+      action={
+        <div className="flex items-center gap-3">
+          {SERIES.map((s) => (
+            <span key={s.key} className="hidden items-center gap-1.5 text-[11.5px] text-muted sm:inline-flex">
+              <span className="size-2 rounded-full" style={{ background: s.color }} /> {s.label}
+            </span>
+          ))}
+        </div>
+      }
+    >
+      <div className="px-5 pb-1 text-[12px] text-muted">
+        <span className="font-mono text-[20px] font-semibold tracking-[-0.03em] text-ink">{total}</span> actions in the last 6 months
+      </div>
+      <div className="h-[230px] px-2 pb-3">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={rows} margin={{ top: 10, right: 14, left: -18, bottom: 0 }}>
+            <defs>
+              {SERIES.map((s) => (
+                <linearGradient key={s.key} id={`g-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={s.color} stopOpacity={0.22} />
+                  <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--color-line)" strokeDasharray="3 4" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11.5, fill: 'var(--color-muted)' }} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11.5, fill: 'var(--color-faint)' }} />
+            <Tooltip
+              cursor={{ stroke: 'var(--color-line-strong)', strokeDasharray: '3 3' }}
+              contentStyle={{ borderRadius: 10, border: '1px solid var(--color-line)', boxShadow: '0 12px 32px -12px rgb(0 0 0/0.2)', fontSize: 12 }}
+            />
+            {SERIES.map((s) => (
+              <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
+            ))}
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>
+  );
+}
+
+function FitRadar({ match, weights }: { match: MatchListItem; weights: Weight[] }) {
+  const data = weights.map((w) => ({ signal: w.label.replace(/ (overlap|relevance|alignment|compatibility)$/i, ''), value: Math.round((match.breakdown[w.key] ?? 0) * 100) }));
+  return (
+    <Panel title="Fit profile" action={<span className="text-[12px] text-muted">vs. {match.founder.name.split(' ')[0]}</span>}>
+      <div className="h-[262px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <RadarChart data={data} outerRadius="70%" margin={{ top: 4, right: 24, bottom: 4, left: 24 }}>
+            <PolarGrid stroke="var(--color-line)" />
+            <PolarAngleAxis dataKey="signal" tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
+            <Tooltip formatter={(v) => [`${v}%`, 'Signal strength']} contentStyle={{ borderRadius: 10, border: '1px solid var(--color-line)', fontSize: 12 }} />
+            <Radar dataKey="value" stroke="#0f766e" strokeWidth={2} fill="#0f766e" fillOpacity={0.16} dot={{ r: 2.5, fill: '#0f766e' }} />
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>
+  );
+}
+
+function IndustryMix({ items }: { items: MatchListItem[] }) {
+  const strong = items.filter((x) => x.score >= 50);
+  const counts = new Map<string, number>();
+  for (const x of strong) {
+    const k = x.founder.startup.industry ?? 'Other';
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <Panel title="Where your strong matches are" action={<span className="font-mono text-[12px] text-muted">{strong.length} founders</span>}>
+      <ul className="space-y-3 px-5 pb-5 pt-3">
+        {rows.map(([k, v]) => (
+          <li key={k}>
+            <Link to={`/app/founders?industry=${encodeURIComponent(k)}`} className="group block">
+              <div className="mb-1 flex items-center justify-between text-[12.5px]">
+                <span className="text-ink-2 group-hover:text-ink">{k}</span>
+                <span className="font-mono text-[11.5px] text-muted">{v}</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
+                <div className="h-full rounded-full bg-gradient-to-r from-accent to-[#2dd4bf] transition-[width] duration-700" style={{ width: `${(v / max) * 100}%` }} />
+              </div>
+            </Link>
+          </li>
+        ))}
+        {!rows.length && <li className="text-[12.5px] text-muted">No strong matches yet.</li>}
+      </ul>
+    </Panel>
+  );
+}
+
 export default function OverviewPage() {
   const { user } = useAuth();
   const a = useQuery({ queryKey: ['analytics'], queryFn: () => api.get<AnalyticsOverview>('/analytics/overview') });
   const m = useQuery({ queryKey: ['matches', 'top'], queryFn: () => api.get<{ items: MatchListItem[]; weights: Weight[] }>('/matches', { limit: 8 }) });
+  const all = useQuery({ queryKey: ['matches', 'mix'], queryFn: () => api.get<{ items: MatchListItem[]; weights: Weight[] }>('/matches', { limit: 100 }) });
   const t = a.data?.totals;
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -176,7 +283,12 @@ export default function OverviewPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[12.5px] text-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="flex items-center gap-2 text-[12.5px] text-muted">
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-px text-[11px]">
+              <span className="relative flex size-1.5"><span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60" /><span className="relative size-1.5 rounded-full bg-accent" /></span> Live
+            </span>
+          </p>
           <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em]">
             {greet}, {user?.name.split(' ')[0]}
           </h1>
@@ -224,7 +336,15 @@ export default function OverviewPage() {
         </>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      {a.data && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <ActivityChart data={a.data.monthly} />
+          {hero && m.data ? <FitRadar match={hero} weights={m.data.weights} /> : <Skeleton className="h-[300px] rounded-2xl" />}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
         <Panel
           title="Top matches for you"
           action={
@@ -286,8 +406,27 @@ export default function OverviewPage() {
             </div>
           )}
         </Panel>
+          <Panel title="Recent activity">
+            {!a.data?.recentActivity.length ? (
+              <EmptyState className="py-7" icon={KanbanSquare} title="No activity yet" description="Save a founder or generate an email to get started." />
+            ) : (
+              <ol className="relative mx-5 mb-4 mt-2 border-l border-line pl-4">
+                {a.data.recentActivity.slice(0, 6).map((r) => (
+                  <li key={r.id} className="relative pb-3.5 last:pb-0">
+                    <span className="absolute -left-[20.5px] top-[7px] size-[7px] rounded-full ring-2 ring-surface" style={{ background: STATUS_META[r.type === 'TEST_SENT' ? 'TEST_SENT' : 'DRAFT']?.dot }} />
+                    <div className="text-[12.5px] leading-snug">
+                      <span className="font-medium text-ink">{r.founder.name}</span> <span className="text-muted">{r.message}</span>
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] text-faint">{timeAgo(r.createdAt)}</div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
+          {all.data && <IndustryMix items={all.data.items} />}
           <Panel title="Next steps" action={t && <span className="font-mono text-[12px] text-muted">{doneCount}/{steps.length}</span>}>
             {!t ? (
               <Skeleton className="m-5 h-40" />
@@ -336,23 +475,6 @@ export default function OverviewPage() {
             )}
           </Panel>
 
-          <Panel title="Recent activity">
-            {!a.data?.recentActivity.length ? (
-              <EmptyState className="py-7" icon={KanbanSquare} title="No activity yet" description="Save a founder or generate an email to get started." />
-            ) : (
-              <ol className="relative mx-5 mb-4 mt-2 border-l border-line pl-4">
-                {a.data.recentActivity.slice(0, 6).map((r) => (
-                  <li key={r.id} className="relative pb-3.5 last:pb-0">
-                    <span className="absolute -left-[20.5px] top-[7px] size-[7px] rounded-full ring-2 ring-surface" style={{ background: STATUS_META[r.type === 'TEST_SENT' ? 'TEST_SENT' : 'DRAFT']?.dot }} />
-                    <div className="text-[12.5px] leading-snug">
-                      <span className="font-medium text-ink">{r.founder.name}</span> <span className="text-muted">{r.message}</span>
-                    </div>
-                    <div className="mt-0.5 text-[11.5px] text-faint">{timeAgo(r.createdAt)}</div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Panel>
         </div>
       </div>
     </div>
