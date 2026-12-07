@@ -5,7 +5,7 @@ import { badRequest } from '../utils/errors.js';
 import { collectFacts, generateEmail } from './emailGenerator.js';
 import type { MatchExplanation } from './matching.js';
 import { assertAllowedRecipient, mailStatus, sendMail } from './mailer.js';
-import { aiStatus, rewriteEmail, type Tone } from './ai.js';
+import { ASSISTANT, aiStatus, rewriteEmail, type Tone } from './ai.js';
 
 async function buildFacts(userId: string, founderId: string, purposeOverride?: string) {
   const [profile, pref, founder, match] = await Promise.all([
@@ -38,7 +38,7 @@ export async function regenerate(userId: string, id: string, purpose?: string) {
   return draftRepo.getOwned(userId, id);
 }
 
-/** AI rewrite (Grok): re-phrases the current draft from the same facts; grounding-checked server-side. */
+/** Proofr Assist rewrite: re-phrases the current draft from the same facts; grounding-checked server-side. */
 export async function aiRewrite(userId: string, id: string, tone?: Tone) {
   const d = await draftRepo.getOwned(userId, id);
   const facts = await buildFacts(userId, d.founderId);
@@ -48,8 +48,8 @@ export async function aiRewrite(userId: string, id: string, tone?: Tone) {
     // an AI rewrite always needs a fresh human approval
     data: { subject: out.subject.slice(0, 200), body: out.body, status: 'DRAFT', approvedAt: null, facts: facts as unknown as Prisma.InputJsonValue },
   });
-  await logOutreachEvent(userId, d.founderId, { type: 'DRAFT_SAVED', message: `Draft rewritten with AI (${out.provider}, ${tone ?? 'natural'} tone), fact-checked against your profile` });
-  return { draft: await draftRepo.getOwned(userId, id), previous: { subject: d.subject, body: d.body }, provider: out.provider, model: out.model };
+  await logOutreachEvent(userId, d.founderId, { type: 'DRAFT_SAVED', message: `Draft rewritten by ${ASSISTANT} (${tone ?? 'natural'} tone), fact-checked against your profile` });
+  return { draft: await draftRepo.getOwned(userId, id), previous: { subject: d.subject, body: d.body } };
 }
 
 export async function updateDraft(userId: string, id: string, subject: string, body: string) {

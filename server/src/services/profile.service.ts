@@ -5,6 +5,8 @@ import { normalizeSkill } from '../utils/text.js';
 import type { preferenceSchema, profileSchema } from '../validators/index.js';
 import { extractText, parseResumeText } from './resumeParser.js';
 import { recomputeMatches } from './match.service.js';
+import { resumeInsights } from './ai.js';
+import { badRequest } from '../utils/errors.js';
 
 export async function getProfile(userId: string) {
   const [profile, preference, user] = await Promise.all([
@@ -27,6 +29,14 @@ export async function parseResume(userId: string, file: Express.Multer.File) {
   });
   await bumpStep(userId, 2);
   return { fileName: file.originalname, characters: text.length, parsed };
+}
+
+/** Proofr Assist suggestions for the uploaded resume (strengths, fixes, roles, sectors). */
+export async function getResumeInsights(userId: string) {
+  const profile = await prisma.userProfile.findUnique({ where: { userId }, select: { resumeText: true } });
+  if (!profile?.resumeText?.trim()) throw badRequest('Upload a resume first to get suggestions');
+  const industries = (await prisma.startup.findMany({ where: { ownerId: null }, distinct: ['industry'], select: { industry: true } })).map((s) => s.industry).filter(Boolean);
+  return resumeInsights(profile.resumeText, industries);
 }
 
 /** Replace the profile with the user-reviewed version (the source of truth is always the user). */

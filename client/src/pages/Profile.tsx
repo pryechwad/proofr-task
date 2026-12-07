@@ -7,6 +7,7 @@ import { api } from '@/services/api';
 import { Card, Skeleton } from '@/components/ui/primitives';
 import { Button } from '@/components/ui/button';
 import { ErrorState, PageHeader } from '@/components/ui/states';
+import { ResumeInsights, useAssist } from '@/components/ResumeInsights';
 import { ProfileEditor, type ProfileForm } from '@/components/ProfileEditor';
 import { PreferencesForm, emptyPreference } from '@/components/PreferencesForm';
 import { fmtDate } from '@/lib/utils';
@@ -20,6 +21,7 @@ export default function ProfilePage() {
   const [formKey, setFormKey] = useState(0);
   const file = useRef<HTMLInputElement>(null);
   const [parsing, setParsing] = useState(false);
+  const assist = useAssist();
 
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
   if (!q.data) return <Skeleton className="h-96" />;
@@ -48,7 +50,8 @@ export default function ProfilePage() {
         projects: x.projects,
       });
       setFormKey((k) => k + 1);
-      toast.success('Resume parsed. Review the fields below, then save.');
+      qc.invalidateQueries({ queryKey: ['profile'] });
+      toast.success('Resume uploaded successfully. Review the fields below, then save.');
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -81,6 +84,7 @@ export default function ProfilePage() {
           {[
             ['profile', 'Background'],
             ['prefs', 'Preferences'],
+            ...(assist.enabled && p?.hasResumeText ? [['assist', 'Resume suggestions']] : []),
           ].map(([v, l]) => (
             <Tabs.Trigger key={v} value={v} className="-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-muted data-[state=active]:border-ink data-[state=active]:text-ink">
               {l}
@@ -107,6 +111,17 @@ export default function ProfilePage() {
                 toast.error((e as Error).message);
               }
             }}
+          />
+        </Tabs.Content>
+        <Tabs.Content value="assist">
+          <ResumeInsights
+            version={p?.parsedAt ?? 'none'}
+            onUseHeadline={(h) => {
+              setOverride({ ...(override ?? (p ? profileToForm(p) : ({} as never))), headline: h });
+              setFormKey((k) => k + 1);
+              toast.success('Headline added to the Background tab. Save your profile to keep it.');
+            }}
+            usedHeadline={override?.headline ?? null}
           />
         </Tabs.Content>
         <Tabs.Content value="prefs">

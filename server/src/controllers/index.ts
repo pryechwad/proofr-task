@@ -65,6 +65,7 @@ export const profileController = {
     if (!req.file) throw badRequest('Attach a resume file (PDF or DOCX) in the "resume" field');
     res.json(await profile.parseResume(uid(req), req.file));
   },
+  insights: async (req: Request, res: Response) => res.json(await profile.getResumeInsights(uid(req))),
   save: async (req: Request, res: Response) => res.json(await profile.saveProfile(uid(req), req.body)),
   savePreferences: async (req: Request, res: Response) =>
     res.json(await profile.savePreferences(uid(req), req.body, req.query.complete === 'true')),

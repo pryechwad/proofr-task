@@ -28,3 +28,35 @@ export function ungroundedTerms(text: string, corpus: string): string[] {
   }
   return [...bad];
 }
+
+const escapeRe = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+/** Words that upgrade a claim (status, seniority, ownership). Allowed only if the source already uses them. */
+const INFLATION = ['graduate', 'graduated', 'alumnus', 'alumna', 'alumni', 'alum', 'grad', 'senior', 'lead', 'led', 'leading', 'founded', 'co-founded', 'cofounded', 'founder of', 'manager', 'managed', 'head of', 'architected', 'expert', 'award', 'awarded', 'won', 'ranked', 'published', 'patent'];
+
+export function inflatedWords(text: string, corpus: string): string[] {
+  const t = text.toLowerCase();
+  const src = corpus.toLowerCase();
+  const has = (s: string, w: string) => new RegExp(`(^|[^a-z])${escapeRe(w)}([^a-z]|$)`).test(s);
+  return INFLATION.filter((w) => has(t, w) && !has(src, w));
+}
+
+/**
+ * Two separate facts merged into one claim, e.g. "at Flipkart I built PayLens" when the job and
+ * the project are listed separately. Returns the offending sentence, or null.
+ */
+export function mergedClaim(text: string, company: string | null, project: string | null): string | null {
+  if (!company || !project) return null;
+  const c = company.toLowerCase();
+  const p = project.toLowerCase();
+  const verbs = '(built|build|created|developed|made|shipped|launched|designed)';
+  const link = new RegExp(
+    String.raw`\b(where|during|while|there|as part of|in that role)\b[^.]*\b` + verbs + String.raw`\b` +
+      String.raw`|\bat ` + escapeRe(c) + String.raw`\b,?\s+(i\s+)?` + verbs + String.raw`\b`,
+  );
+  for (const s of text.split(/(?<=[.!?])\s+|\n+/)) {
+    const l = s.toLowerCase();
+    if (l.includes(c) && l.includes(p) && link.test(l)) return s.trim();
+  }
+  return null;
+}

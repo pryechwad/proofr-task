@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { requireAuth, validate } from '../middleware/index.js';
 import { badRequest } from '../utils/errors.js';
 import * as v from '../validators/index.js';
@@ -17,7 +17,18 @@ import {
 
 const isTest = process.env.NODE_ENV === 'test';
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: isTest ? 1000 : 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'Too many attempts — try again in a few minutes' } } });
-const aiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: isTest ? 1000 : 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'AI rewrite limit reached (30/hour)' } } });
+const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: isTest ? 1000 : 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.userId ?? ipKeyGenerator(req.ip ?? ''),
+  handler: (req, res) => {
+    const reset = (req as { rateLimit?: { resetTime?: Date } }).rateLimit?.resetTime;
+    const mins = reset ? Math.max(1, Math.ceil((reset.getTime() - Date.now()) / 60000)) : 60;
+    res.status(429).json({ error: { code: 'RATE_LIMIT', message: `You've used Proofr Assist a lot this hour. Please try again in ${mins} minute${mins === 1 ? '' : 's'}.` } });
+  },
+});
 const sendLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: isTest ? 1000 : 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'Test-send limit reached (20/hour)' } } });
 
 const resumeUpload = multer({
@@ -61,6 +72,7 @@ api.put('/profile', validate(v.profileSchema), profile.save);
 api.put('/profile/preferences', validate(v.preferenceSchema), profile.savePreferences);
 api.post('/profile/onboarding-step', profile.step);
 api.post('/resume', resumeUpload.single('resume'), profile.upload);
+api.post('/resume/insights', aiLimiter, profile.insights);
 
 api.get('/startups', validate(v.startupQuery, 'query'), startups.list);
 api.get('/startups/facets', startups.facets);

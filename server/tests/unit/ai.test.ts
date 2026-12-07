@@ -32,3 +32,23 @@ describe('AI rewrite grounding check', () => {
     expect(bad).toEqual(expect.arrayContaining(['10,000', 'https://example.com', 'a@b.com']));
   });
 });
+
+import { inflatedWords, mergedClaim } from '../../src/utils/grounding.js';
+
+describe('AI rewrite claim checks', () => {
+  it('flags a project credited to an employer when they are separate facts', () => {
+    expect(mergedClaim('I interned at Flipkart, where I built PayLens, a UPI app.', 'Flipkart', 'PayLens')).toMatch(/where I built PayLens/);
+    expect(mergedClaim('At Flipkart I built PayLens.', 'Flipkart', 'PayLens')).toBeTruthy();
+    expect(mergedClaim('During my internship at Flipkart I developed PayLens.', 'Flipkart', 'PayLens')).toBeTruthy();
+  });
+
+  it('allows the two facts side by side', () => {
+    expect(mergedClaim('Most recently I worked as an intern at Flipkart, and I built PayLens.', 'Flipkart', 'PayLens')).toBeNull();
+    expect(mergedClaim('I interned at Flipkart. Separately, I built PayLens.', 'Flipkart', 'PayLens')).toBeNull();
+  });
+
+  it('flags inflated status words that the facts do not use', () => {
+    expect(inflatedWords('I am a fellow IIT Roorkee graduate and led the team.', 'studied at IIT Roorkee')).toEqual(['graduate', 'led']);
+    expect(inflatedWords('Fellow IIT Roorkee alum here.', 'Fellow IIT Roorkee alum here')).toEqual([]);
+  });
+});

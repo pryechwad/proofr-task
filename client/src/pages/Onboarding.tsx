@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, FileUp, FileText, Loader2, PartyPopper, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, FileUp, FileText, Loader2, PartyPopper, Sparkles } from 'lucide-react';
 import { api } from '@/services/api';
 import { useAuth } from '@/context/auth';
 import { Logo } from '@/layouts/AppShell';
@@ -11,6 +11,7 @@ import { Badge, Card } from '@/components/ui/primitives';
 import { ProfileEditor, emptyProfile, type ProfileForm } from '@/components/ProfileEditor';
 import { PreferencesForm, emptyPreference } from '@/components/PreferencesForm';
 import { cn } from '@/lib/utils';
+import { ResumeInsights } from '@/components/ResumeInsights';
 import type { ParsedResume, Preference, ProfileResponse } from '@/types';
 import { profileToForm } from '@/utils/profile';
 
@@ -24,6 +25,7 @@ export default function OnboardingPage() {
   const [parsed, setParsed] = useState<{ fileName: string; characters: number; parsed: ParsedResume } | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [matchCount, setMatchCount] = useState(0);
+  const [aiHeadline, setAiHeadline] = useState<string | null>(null);
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileResponse>('/profile') });
 
   const go = (s: number) => {
@@ -92,6 +94,8 @@ export default function OnboardingPage() {
             onParsed={(r) => {
               setParsed(r);
               setForm(null);
+              setAiHeadline(null);
+              toast.success('Resume uploaded successfully');
               go(2);
             }}
             onSkip={() => go(3)}
@@ -102,6 +106,11 @@ export default function OnboardingPage() {
         {step === 2 && (
           <ExtractionStep
             data={parsed}
+            aiHeadline={aiHeadline}
+            onUseHeadline={(h) => {
+              setAiHeadline(h);
+              toast.success('Headline added. You can edit it on the next step.');
+            }}
             onBack={() => go(1)}
             onNext={() => {
               if (parsed) {
@@ -110,7 +119,7 @@ export default function OnboardingPage() {
                   fullName: p.fullName || user?.name || '',
                   email: p.email || user?.email || '',
                   phone: p.phone,
-                  headline: p.headline,
+                  headline: aiHeadline ?? p.headline,
                   summary: p.summary,
                   location: p.location,
                   skills: p.skills,
@@ -297,7 +306,7 @@ function Fact({ label, values }: { label: string; values: string[] }) {
   );
 }
 
-function ExtractionStep({ data, onBack, onNext }: { data: { fileName: string; characters: number; parsed: ParsedResume } | null; onBack: () => void; onNext: () => void }) {
+function ExtractionStep({ data, aiHeadline, onUseHeadline, onBack, onNext }: { data: { fileName: string; characters: number; parsed: ParsedResume } | null; aiHeadline: string | null; onUseHeadline: (h: string) => void; onBack: () => void; onNext: () => void }) {
   if (!data) {
     return (
       <div className="text-center">
@@ -311,6 +320,13 @@ function ExtractionStep({ data, onBack, onNext }: { data: { fileName: string; ch
   const p = data.parsed;
   return (
     <div className="animate-slide-up">
+      <div className="mb-5 flex items-center gap-3 rounded-xl border border-accent/20 bg-accent-soft px-4 py-3">
+        <CheckCircle2 className="size-5 shrink-0 text-accent" />
+        <div>
+          <div className="text-[14px] font-semibold text-accent-ink">Resume uploaded successfully</div>
+          <div className="text-[12.5px] text-accent-ink/80">We read {data.fileName}. Check the details below, then review and edit.</div>
+        </div>
+      </div>
       <h1 className="text-[20px] font-semibold">Here's what we read</h1>
       <p className="mt-1 text-[13.5px] text-muted">
         <FileText className="mr-1 inline size-3.5" />
@@ -336,6 +352,7 @@ function ExtractionStep({ data, onBack, onNext }: { data: { fileName: string; ch
         <Fact label="Interests" values={p.interests} />
         <Fact label="Achievements" values={p.achievements.slice(0, 6)} />
       </Card>
+      <ResumeInsights className="mt-5" version={`${data.fileName}:${data.characters}`} onUseHeadline={onUseHeadline} usedHeadline={aiHeadline} />
       <div className="mt-6 flex items-center justify-between">
         <Button variant="ghost" onClick={onBack}>
           <ArrowLeft /> Upload a different file

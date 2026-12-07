@@ -65,7 +65,7 @@ function DraftEditor({ id }: { id: string }) {
   const qc = useQueryClient();
   const nav = useNavigate();
   const q = useQuery({ queryKey: ['emails', id], queryFn: () => api.get<Draft>(`/emails/${id}`) });
-  const cfg = useQuery({ queryKey: ['emails', 'config'], queryFn: () => api.get<{ mode: 'brevo' | 'smtp' | 'ethereal' | 'disabled'; accountEmail: string; allowlist: string[]; ai?: { enabled: boolean; provider: string | null; model: string | null } }>('/emails/config') });
+  const cfg = useQuery({ queryKey: ['emails', 'config'], queryFn: () => api.get<{ mode: 'brevo' | 'smtp' | 'ethereal' | 'disabled'; accountEmail: string; allowlist: string[]; ai?: { enabled: boolean; name: string } }>('/emails/config') });
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [preview, setPreview] = useState(false);
@@ -95,11 +95,11 @@ function DraftEditor({ id }: { id: string }) {
   const aiRewrite = useMutation({
     mutationFn: async () => {
       if (dirty) await api.put(`/emails/${id}`, { subject, body });
-      return api.post<{ draft: Draft; previous: { subject: string; body: string }; provider: string }>(`/emails/${id}/ai-rewrite`, { tone });
+      return api.post<{ draft: Draft; previous: { subject: string; body: string } }>(`/emails/${id}/ai-rewrite`, { tone });
     },
     onSuccess: (r) => {
       refresh(r.draft);
-      toast.success(`Rewritten with ${r.provider}. Every detail was checked against your facts.`, {
+      toast.success(`Rewritten by ${ai?.name ?? 'Proofr Assist'}. Every detail was checked against your facts.`, {
         duration: 10_000,
         action: {
           label: 'Undo',
@@ -174,7 +174,7 @@ function DraftEditor({ id }: { id: string }) {
             <Textarea id="body" rows={14} value={body} onChange={(e) => setBody(e.target.value)} className="font-[450] leading-[1.7]" />
             {ai?.enabled && (
               <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-faint">
-                <Sparkles className="size-3" /> AI rewrites ({ai.provider}) only use the facts on this page. The server rejects any name, number or link it can't trace back to them, and you approve every word.
+                <Sparkles className="size-3" /> Proofr Assist only uses the facts on this page. Any name, number or link it can't trace back to them is rejected, and you approve every word.
               </p>
             )}
           </div>
@@ -194,9 +194,9 @@ function DraftEditor({ id }: { id: string }) {
               <RefreshCw /> Regenerate
             </Button>
           )}
-          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5" title={ai?.enabled ? `Re-phrase with ${ai.provider} using only the facts below` : 'AI rewrite is not configured on this server'}>
+          <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5" title={ai?.enabled ? 'Re-phrase this draft using only the facts below' : 'Proofr Assist is not switched on for this workspace'}>
             <Button variant="ghost" size="sm" onClick={() => aiRewrite.mutate()} loading={aiRewrite.isPending} disabled={!ai?.enabled} className="text-accent-ink">
-              <Sparkles /> Rewrite with AI
+              <Sparkles /> Rewrite with Proofr Assist
             </Button>
             <Select aria-label="AI tone" value={tone} onChange={(e) => setTone(e.target.value as typeof tone)} disabled={!ai?.enabled} className="h-8 w-[112px] border-0 bg-transparent text-[12.5px] shadow-none">
               <option value="natural">Natural</option>
