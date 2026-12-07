@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
+    "db:seed:prod": "tsx prisma/seed.ts",
     "verify:data": "tsx --env-file=.env scripts/verify-data.ts",
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration --no-file-parallelism"

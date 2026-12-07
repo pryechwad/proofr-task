@@ -17,6 +17,7 @@ const schema = z.object({
     .default('true')
     .transform((v) => v === 'true'),
   TEST_EMAIL_ALLOWLIST: z.string().optional().default(''),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(1),
 });
 
 const parsed = schema.safeParse(process.env);

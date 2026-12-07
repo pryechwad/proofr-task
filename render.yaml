@@ -1,0 +1,34 @@
+# Render Blueprint: one free web service serves the API and the built React app from the same
+# origin (first-party session cookie), backed by a free Render Postgres.
+services:
+  - type: web
+    name: proofr-outreach
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix server --include=dev && npm ci --prefix client --include=dev && npm run build
+    # Apply migrations and (idempotently) load the verified startup dataset, then start.
+    startCommand: cd server && npx prisma migrate deploy && npm run db:seed:prod && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: proofr-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        value: https://proofr-outreach.onrender.com
+      - key: TRUST_PROXY
+        value: "1"
+      - key: USE_ETHEREAL_FALLBACK
+        value: "true"
+
+databases:
+  - name: proofr-db
+    plan: free
+    region: singapore
+    databaseName: proofr
+    user: proofr

@@ -316,19 +316,18 @@ All routes are under `/api`. Everything except health and auth requires the sess
 
 ## Deployment
 
-The app is **not deployed yet**. Any Node host plus any Postgres works:
+Live on Render's free plan: **https://proofr-outreach.onrender.com**
 
-- **API** (Render, Railway, Fly):
-  - root `server/`
-  - build `npm install && npm run build`
-  - start `npx prisma migrate deploy && npm start`
-  - env: `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL=https://<frontend>`, `NODE_ENV=production`
-- **Client** (Vercel, Netlify):
-  - root `client/`
-  - build `npm run build`, output `dist`
-  - env `VITE_API_URL=https://<api>`
-  - add an SPA rewrite to `/index.html`
-- In production the session cookie is `Secure; SameSite=None`, so a frontend and API on different domains work over HTTPS.
+One web service serves both the API (`/api/*`) and the built React app, so the browser only talks to one origin and the HTTP-only session cookie is first-party (works on Safari and mobile). The setup is in [`render.yaml`](render.yaml):
+
+- **Database:** free Render Postgres (`proofr-db`), wired in as `DATABASE_URL`.
+- **Build:** installs `server/` and `client/`, then `npm run build` (Prisma client, API, and Vite build into `client/dist`).
+- **Start:** `prisma migrate deploy`, then the seed (upserts only, so it is safe on every restart: 45 startups, 102 founders), then the server.
+- **Env:** `NODE_ENV=production`, a generated `JWT_SECRET`, `CLIENT_URL`, `TRUST_PROXY=1`. SMTP vars are optional. Without them, test sends go to an Ethereal sandbox inbox. Nothing is ever delivered to founders.
+
+To run your own copy: *Render → New → Blueprint →* pick this repo.
+
+Free-plan limits: the service sleeps after 15 minutes idle (the first request then takes about 30–60 s), and the free Postgres expires after 30 days unless it is upgraded or moved (any Postgres URL works, e.g. Supabase or Neon).
 
 ## Limitations and next steps
 
