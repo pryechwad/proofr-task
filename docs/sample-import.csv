@@ -1,0 +1,4 @@
+name,website,description,industry,headquarters,founded_year,stage,tags,tech_keywords,source_url,founder_name,founder_title,founder_email
+Example Labs,https://example.com,Fictional company used to demo the CSV import (not a real startup).,SaaS,Bengaluru,2022,Early stage,saas; b2b,react; node.js,https://example.com,Jane Doe,Co-founder & CEO,
+Example Labs,https://example.com,,,,,,,,https://example.com,John Roe,Co-founder & CTO,
+Razorpay duplicate,https://razorpay.com,Should be skipped as a duplicate of the curated record.,Fintech,Bengaluru,2014,Late stage,,,https://razorpay.com,Someone,Founder,
