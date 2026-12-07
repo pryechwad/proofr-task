@@ -65,7 +65,7 @@ function DraftEditor({ id }: { id: string }) {
   const qc = useQueryClient();
   const nav = useNavigate();
   const q = useQuery({ queryKey: ['emails', id], queryFn: () => api.get<Draft>(`/emails/${id}`) });
-  const cfg = useQuery({ queryKey: ['emails', 'config'], queryFn: () => api.get<{ mode: 'smtp' | 'ethereal' | 'disabled'; accountEmail: string; allowlist: string[] }>('/emails/config') });
+  const cfg = useQuery({ queryKey: ['emails', 'config'], queryFn: () => api.get<{ mode: 'brevo' | 'smtp' | 'ethereal' | 'disabled'; accountEmail: string; allowlist: string[] }>('/emails/config') });
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [preview, setPreview] = useState(false);
@@ -280,7 +280,9 @@ function DraftEditor({ id }: { id: string }) {
               </div>
               <div className="flex gap-2 rounded-md bg-canvas p-3 text-[12px] text-muted">
                 <Info className="mt-0.5 size-3.5 shrink-0" />
-                {cfg.data?.mode === 'smtp'
+                {cfg.data?.mode === 'brevo'
+                  ? 'Sending through Brevo, only to your own account email.'
+                  : cfg.data?.mode === 'smtp'
                   ? 'Sending through your configured SMTP server.'
                   : cfg.data?.mode === 'ethereal'
                     ? 'No SMTP configured: the test goes to an Ethereal sandbox inbox you can open in the browser.'

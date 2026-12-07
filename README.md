@@ -218,6 +218,8 @@ Open http://localhost:5180, create an account and upload the fictional sample re
 | `PORT` | no | API port, default `4000` |
 | `NODE_ENV` | no | `development` or `production` (production sets `Secure; SameSite=None` cookies) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | no | Real SMTP for test sends and reset emails |
+| `BREVO_API_KEY` | no | Send via Brevo's HTTPS API instead of SMTP (hosts that block SMTP, e.g. Render free); needs `SMTP_FROM` |
+| `TRUST_PROXY` | no | Proxy hops in front of the app (`1` on Render) |
 | `USE_ETHEREAL_FALLBACK` | no | `true` sends test mails to an Ethereal sandbox when SMTP is not set |
 | `TEST_EMAIL_ALLOWLIST` | no | Extra comma-separated addresses that test sends may go to |
 | `DATABASE_URL_TEST` | no | Database for the integration tests (defaults to `.../proofr_test`) |
@@ -323,7 +325,8 @@ One web service serves both the API (`/api/*`) and the built React app, so the b
 - **Database:** free Render Postgres (`proofr-db`), wired in as `DATABASE_URL`.
 - **Build:** installs `server/` and `client/`, then `npm run build` (Prisma client, API, and Vite build into `client/dist`).
 - **Start:** `prisma migrate deploy`, then the seed (upserts only, so it is safe on every restart: 45 startups, 102 founders), then the server.
-- **Env:** `NODE_ENV=production`, a generated `JWT_SECRET`, `CLIENT_URL`, `TRUST_PROXY=1`. SMTP vars are optional. Without them, test sends go to an Ethereal sandbox inbox. Nothing is ever delivered to founders.
+- **Env:** `NODE_ENV=production`, a generated `JWT_SECRET`, `CLIENT_URL`, `TRUST_PROXY=1`.
+- **Email:** Render's free plan blocks outbound SMTP, so on Render, test sends go through **Brevo's HTTPS API**. Set `BREVO_API_KEY` (free: 300 emails a day) and `SMTP_FROM` (a sender verified in Brevo). Without them, sending fails within about 10 s with a clear message, and the draft can still be copied. Either way, test sends can only go to your own account email, never to founders.
 
 To run your own copy: *Render → New → Blueprint →* pick this repo.
 

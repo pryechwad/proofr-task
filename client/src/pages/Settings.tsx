@@ -45,8 +45,8 @@ export default function SettingsPage() {
           <div className="space-y-2 px-5 py-4 text-[13px]">
             <div className="flex items-center justify-between">
               <span className="text-muted">Mode</span>
-              <Badge tone={mail.data?.mode === 'smtp' ? 'accent' : mail.data?.mode === 'ethereal' ? 'info' : 'warn'}>
-                {mail.data?.mode === 'smtp' ? 'SMTP' : mail.data?.mode === 'ethereal' ? 'Ethereal sandbox' : mail.data?.mode === 'disabled' ? 'Disabled' : '…'}
+              <Badge tone={mail.data?.mode === 'smtp' || mail.data?.mode === 'brevo' ? 'accent' : mail.data?.mode === 'ethereal' ? 'info' : 'warn'}>
+                {mail.data?.mode === 'brevo' ? 'Brevo' : mail.data?.mode === 'smtp' ? 'SMTP' : mail.data?.mode === 'ethereal' ? 'Ethereal sandbox' : mail.data?.mode === 'disabled' ? 'Disabled' : '…'}
               </Badge>
             </div>
             <div className="flex items-center justify-between">

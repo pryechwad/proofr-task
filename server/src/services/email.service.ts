@@ -69,7 +69,7 @@ export async function testSend(userId: string, id: string, to?: string) {
   await prisma.emailDraft.update({ where: { id }, data: { status: 'TEST_SENT', testSentAt: new Date(), testSentTo: recipient } });
   await logOutreachEvent(userId, d.founderId, {
     type: 'TEST_SENT',
-    message: `Test email sent to ${recipient} via ${result.mode === 'ethereal' ? 'Ethereal sandbox (not delivered to a real inbox)' : 'SMTP'}`,
+    message: `Test email sent to ${recipient} via ${result.mode === 'ethereal' ? 'Ethereal sandbox (not delivered to a real inbox)' : result.mode === 'brevo' ? 'Brevo' : 'SMTP'}`,
     advanceTo: 'TEST_SENT',
     createIfMissing: true,
   });
