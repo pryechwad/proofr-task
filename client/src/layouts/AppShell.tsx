@@ -98,7 +98,7 @@ export function Logo({ className }: { className?: string }) {
         <path d="M11 22.5V9.5h6a4.2 4.2 0 0 1 0 8.4h-6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="22.6" cy="22" r="2.1" fill="#2dd4bf" />
       </svg>
-      <span className="text-[14px] font-semibold tracking-[-0.02em]">Proofr</span>
+      <span className="text-[15px] font-semibold tracking-[-0.02em]">Proofr</span>
     </div>
   );
 }
@@ -116,7 +116,7 @@ function NavItem({ it, count, onNavigate }: { it: NavEntry; count?: number; onNa
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-150',
+          'group relative flex h-9 items-center gap-3 rounded-[10px] px-2.5 text-[14px] transition-all duration-150',
           isActive
             ? 'bg-surface font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.06),0_0_0_1px_rgb(0_0_0/0.06)]'
             : 'text-ink-2 hover:bg-black/[0.04] hover:text-ink',
@@ -126,7 +126,7 @@ function NavItem({ it, count, onNavigate }: { it: NavEntry; count?: number; onNa
       {({ isActive }) => (
         <>
           {isActive && <span className="absolute -left-3 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />}
-          <it.icon className={cn('size-4 shrink-0 transition-colors', isActive ? 'text-accent' : 'text-faint group-hover:text-ink-2')} strokeWidth={isActive ? 2.1 : 1.8} />
+          <it.icon className={cn('size-[17px] shrink-0 transition-colors', isActive ? 'text-accent' : 'text-faint group-hover:text-ink-2')} strokeWidth={isActive ? 2.1 : 1.8} />
           <span className="flex-1">{it.label}</span>
           {count !== undefined && count > 0 && (
             <span className={cn('min-w-5 rounded-md px-1.5 text-center font-mono text-[10.5px] leading-[18px] tabular', isActive ? 'bg-accent-soft text-accent-ink' : 'bg-black/[0.05] text-muted')}>{count}</span>
@@ -156,7 +156,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       <div className="space-y-5">
         {NAV.map((g) => (
           <div key={g.group}>
-            <div className="mb-1.5 px-2.5 text-[11px] font-medium text-faint">{g.group}</div>
+            <div className="mb-1.5 px-2.5 text-[12px] font-medium text-faint">{g.group}</div>
             <div className="space-y-0.5">
               {g.items.map((it) => (
                 <NavItem key={it.to} it={it} count={it.count && t ? t[it.count] : undefined} onNavigate={onNavigate} />

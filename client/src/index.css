@@ -51,7 +51,7 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-canvas text-ink font-sans text-[13.5px] leading-relaxed;
+    @apply bg-canvas text-ink font-sans text-[14px] leading-relaxed;
     letter-spacing: -0.003em;
   }
   h1, h2, h3 {
@@ -78,4 +78,9 @@
 @keyframes marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
+}
+
+@keyframes scan {
+  0%, 100% { transform: translateY(-40%); }
+  50% { transform: translateY(520%); }
 }

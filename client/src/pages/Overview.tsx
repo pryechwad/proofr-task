@@ -53,9 +53,9 @@ export function StatStrip({ children, loading, count = 6 }: { children?: React.R
 
 function Panel({ title, action, children, className }: { title: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-surface', className)}>
-      <div className="flex items-center justify-between px-5 pb-1 pt-4">
-        <h2 className="text-[13.5px] font-semibold">{title}</h2>
+    <section className={cn('rounded-[20px] border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.03)]', className)}>
+      <div className="flex items-center justify-between px-6 pb-1 pt-5">
+        <h2 className="text-[15.5px] font-semibold tracking-[-0.02em]">{title}</h2>
         {action}
       </div>
       {children}
@@ -63,23 +63,30 @@ function Panel({ title, action, children, className }: { title: React.ReactNode;
   );
 }
 
-function MetricCard({ icon: Icon, label, value, foot, to, children }: { icon: typeof Target; label: string; value: React.ReactNode; foot?: React.ReactNode; to: string; children?: React.ReactNode }) {
+const TINTS = {
+  teal: 'bg-[#e6f6f3] text-[#0f766e] ring-[#0f766e]/15',
+  blue: 'bg-[#eaf2fd] text-[#1d63c4] ring-[#1d63c4]/15',
+  orange: 'bg-[#fdf0e8] text-[#c2541b] ring-[#c2541b]/15',
+  green: 'bg-[#e8f8f2] text-[#008a6c] ring-[#008a6c]/15',
+};
+
+function MetricCard({ icon: Icon, label, value, foot, to, tint = 'teal', children }: { icon: typeof Target; label: string; value: React.ReactNode; foot?: React.ReactNode; to: string; tint?: keyof typeof TINTS; children?: React.ReactNode }) {
   return (
-    <Link to={to} className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_12px_28px_-16px_rgb(0_0_0/0.25)]">
+    <Link to={to} className="group relative flex flex-col overflow-hidden rounded-[20px] border border-line bg-surface p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_12px_28px_-16px_rgb(0_0_0/0.25)]">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
-          <span className="grid size-6 place-items-center rounded-md bg-subtle text-ink-2 ring-1 ring-line">
-            <Icon className="size-3.5" />
+        <span className="flex items-center gap-2.5 text-[14px] font-medium text-ink-2">
+          <span className={cn('grid size-8 place-items-center rounded-xl ring-1', TINTS[tint])}>
+            <Icon className="size-4" />
           </span>
           {label}
         </span>
         <ArrowUpRight className="size-4 text-faint transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink" />
       </div>
       <div className="mt-4 flex items-end justify-between gap-3">
-        <div className="text-[30px] font-semibold leading-none tracking-[-0.04em] tabular">{value}</div>
+        <div className="text-[38px] font-semibold leading-none tracking-[-0.05em] tabular">{value}</div>
         <div className="mb-0.5">{children}</div>
       </div>
-      {foot && <div className="mt-3 text-[12px] text-muted">{foot}</div>}
+      {foot && <div className="mt-3 text-[13px] text-muted">{foot}</div>}
     </Link>
   );
 }
@@ -119,29 +126,31 @@ function Funnel({ t }: { t: AnalyticsOverview['totals'] }) {
   ];
   const max = Math.max(1, stages[0].value);
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[#121211] text-white">
+    <section className="relative overflow-hidden rounded-[24px] bg-[#0f0f0e] text-white">
+      <div className="pointer-events-none absolute -left-24 -top-32 size-96 rounded-full bg-[#2dd4bf]/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 right-10 size-96 rounded-full bg-[#257de0]/15 blur-3xl" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
         style={{ backgroundImage: 'linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px)', backgroundSize: '32px 32px', maskImage: 'linear-gradient(to bottom, black, transparent)' }}
       />
-      <div className="relative flex flex-col gap-1 px-6 pt-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative flex flex-col gap-1 px-7 pt-7 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[12px] font-medium text-white/50">Outreach funnel</p>
-          <h2 className="mt-1 text-[17px] font-semibold tracking-[-0.02em]">From {t.matches} scored founders to your inbox</h2>
+          <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#5eead4]">Outreach funnel</p>
+          <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em]">From {t.matches} scored founders to your inbox</h2>
         </div>
-        <p className="text-[12px] text-white/45">Live counts from your workspace</p>
+        <p className="text-[13px] text-white/45">Live counts from your workspace</p>
       </div>
-      <div className="relative grid grid-cols-2 gap-px p-6 pt-5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="relative grid grid-cols-2 gap-2 p-5 pt-5 sm:grid-cols-3 lg:grid-cols-6">
         {stages.map((st, i) => {
           const prev = i > 0 ? stages[i - 1].value : null;
           const conv = prev ? Math.round((st.value / prev) * 100) : null;
           return (
-            <Link key={st.label} to={st.to} className="group rounded-xl p-3 transition-colors hover:bg-white/[0.05]">
-              <div className="flex items-center justify-between text-[11.5px] text-white/50">
+            <Link key={st.label} to={st.to} className="group rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4 transition-colors hover:border-white/15 hover:bg-white/[0.06]">
+              <div className="flex items-center justify-between text-[13px] text-white/55">
                 <span>{st.label}</span>
                 {conv !== null && <span className="font-mono text-white/35">{conv}%</span>}
               </div>
-              <div className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.04em] tabular">{st.value}</div>
+              <div className="mt-3 text-[34px] font-semibold leading-none tracking-[-0.05em] tabular">{st.value}</div>
               <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full bg-gradient-to-r from-[#5eead4] to-[#2dd4bf] transition-[width] duration-700" style={{ width: `${Math.max(st.value ? 4 : 0, (st.value / max) * 100)}%` }} />
               </div>
@@ -178,8 +187,8 @@ function ActivityChart({ data }: { data: AnalyticsOverview['monthly'] }) {
         </div>
       }
     >
-      <div className="px-5 pb-1 text-[12px] text-muted">
-        <span className="font-mono text-[20px] font-semibold tracking-[-0.03em] text-ink">{total}</span> actions in the last 6 months
+      <div className="px-6 pb-1 text-[13px] text-muted">
+        <span className="text-[26px] font-semibold tracking-[-0.04em] text-ink">{total}</span> actions in the last 6 months
       </div>
       <div className="h-[230px] px-2 pb-3">
         <ResponsiveContainer width="100%" height="100%">
@@ -242,11 +251,11 @@ function IndustryMix({ items }: { items: MatchListItem[] }) {
         {rows.map(([k, v]) => (
           <li key={k}>
             <Link to={`/app/founders?industry=${encodeURIComponent(k)}`} className="group block">
-              <div className="mb-1 flex items-center justify-between text-[12.5px]">
+              <div className="mb-1.5 flex items-center justify-between text-[14px]">
                 <span className="text-ink-2 group-hover:text-ink">{k}</span>
                 <span className="font-mono text-[11.5px] text-muted">{v}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
+              <div className="h-2 overflow-hidden rounded-full bg-subtle">
                 <div className="h-full rounded-full bg-gradient-to-r from-accent to-[#2dd4bf] transition-[width] duration-700" style={{ width: `${(v / max) * 100}%` }} />
               </div>
             </Link>
@@ -283,13 +292,13 @@ export default function OverviewPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[12.5px] text-muted">
+          <p className="flex items-center gap-2 text-[13.5px] text-muted">
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-px text-[11px]">
               <span className="relative flex size-1.5"><span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60" /><span className="relative size-1.5 rounded-full bg-accent" /></span> Live
             </span>
           </p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em]">
+          <h1 className="mt-1.5 text-[32px] font-semibold leading-tight tracking-[-0.04em]">
             {greet}, {user?.name.split(' ')[0]}
           </h1>
         </div>
@@ -323,13 +332,13 @@ export default function OverviewPage() {
             <MetricCard icon={Target} label="Strong matches" value={t.strongMatches} foot={`of ${t.matches} founders score 50 or more`} to="/app/matches">
               <MiniBars data={a.data.matchDistribution} />
             </MetricCard>
-            <MetricCard icon={Sparkles} label="Average match" value={t.avgScore !== null ? <>{t.avgScore}<span className="text-[18px] text-faint">%</span></> : '—'} foot="across every founder in the database" to="/app/analytics">
+            <MetricCard tint="blue" icon={Sparkles} label="Average match" value={t.avgScore !== null ? <>{t.avgScore}<span className="text-[18px] text-faint">%</span></> : '—'} foot="across every founder in the database" to="/app/analytics">
               <ScoreRing score={t.avgScore ?? 0} size={44} />
             </MetricCard>
-            <MetricCard icon={ShieldCheck} label="Contactable founders" value={t.contactable} foot={`domain and MX checked, of ${t.founders}`} to="/app/founders">
+            <MetricCard tint="green" icon={ShieldCheck} label="Contactable founders" value={t.contactable} foot={`domain and MX checked, of ${t.founders}`} to="/app/founders">
               <Meter value={t.contactable} total={t.founders} />
             </MetricCard>
-            <MetricCard icon={MailCheck} label="Test sends" value={t.testSent} foot={`${t.drafts} draft${t.drafts === 1 ? '' : 's'} · ${t.approved} approved`} to="/app/emails">
+            <MetricCard tint="orange" icon={MailCheck} label="Test sends" value={t.testSent} foot={`${t.drafts} draft${t.drafts === 1 ? '' : 's'} · ${t.approved} approved`} to="/app/emails">
               <Meter value={t.testSent} total={Math.max(t.drafts, 1)} />
             </MetricCard>
           </div>
@@ -368,8 +377,8 @@ export default function OverviewPage() {
                       <span className="rounded-full bg-ink px-2 py-px text-[10.5px] font-medium text-white">Best match</span>
                       <span className="truncate text-[12px] text-muted">{hero.founder.designation}, {hero.founder.startup.name}</span>
                     </div>
-                    <div className="mt-1 text-[16px] font-semibold tracking-[-0.02em]">{hero.founder.name}</div>
-                    <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-2">{hero.explanation.headline}</p>
+                    <div className="mt-1.5 text-[19px] font-semibold tracking-[-0.025em]">{hero.founder.name}</div>
+                    <p className="mt-1 line-clamp-2 text-[14px] text-ink-2">{hero.explanation.headline}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {hero.explanation.sharedEducation.slice(0, 1).map((e) => (
                         <Badge key={e} tone="outline"><GraduationCap className="size-3" /> {e}</Badge>
@@ -385,19 +394,19 @@ export default function OverviewPage() {
               <ul className="mt-1">
                 {rest.map((x) => (
                   <li key={x.id}>
-                    <Link to={`/app/founders/${x.founderId}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-subtle">
-                      <CompanyLogo name={x.founder.startup.name} website={x.founder.startup.website} className="size-8" />
+                    <Link to={`/app/founders/${x.founderId}`} className="flex items-center gap-3.5 rounded-xl px-3 py-3 transition-colors hover:bg-subtle">
+                      <CompanyLogo name={x.founder.startup.name} website={x.founder.startup.website} className="size-10 rounded-xl" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-medium">
+                        <div className="truncate text-[14.5px] font-medium">
                           {x.founder.name} <span className="font-normal text-faint">· {x.founder.startup.name}</span>
                         </div>
-                        <div className="truncate text-[12px] text-muted">{x.explanation.headline}</div>
+                        <div className="truncate text-[13px] text-muted">{x.explanation.headline}</div>
                       </div>
                       <div className="flex w-24 items-center gap-2">
                         <div className="h-1 flex-1 overflow-hidden rounded-full bg-subtle">
                           <div className="h-full rounded-full bg-accent" style={{ width: `${x.score}%` }} />
                         </div>
-                        <span className="w-6 text-right font-mono text-[12px] font-medium tabular">{x.score}</span>
+                        <span className="w-7 text-right font-mono text-[13.5px] font-semibold tabular">{x.score}</span>
                       </div>
                     </Link>
                   </li>
@@ -414,7 +423,7 @@ export default function OverviewPage() {
                 {a.data.recentActivity.slice(0, 6).map((r) => (
                   <li key={r.id} className="relative pb-3.5 last:pb-0">
                     <span className="absolute -left-[20.5px] top-[7px] size-[7px] rounded-full ring-2 ring-surface" style={{ background: STATUS_META[r.type === 'TEST_SENT' ? 'TEST_SENT' : 'DRAFT']?.dot }} />
-                    <div className="text-[12.5px] leading-snug">
+                    <div className="text-[13.5px] leading-snug">
                       <span className="font-medium text-ink">{r.founder.name}</span> <span className="text-muted">{r.message}</span>
                     </div>
                     <div className="mt-0.5 text-[11.5px] text-faint">{timeAgo(r.createdAt)}</div>
@@ -438,7 +447,7 @@ export default function OverviewPage() {
                 <ol className="space-y-0.5">
                   {steps.map((s) => (
                     <li key={s.label}>
-                      <Link to={s.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 text-[13px] transition-colors hover:bg-subtle">
+                      <Link to={s.to} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-[14px] transition-colors hover:bg-subtle">
                         <span className={cn('grid size-[18px] shrink-0 place-items-center rounded-full border', s.done ? 'border-accent bg-accent text-white' : 'border-line-strong text-transparent')}>
                           <Check className="size-3" strokeWidth={3} />
                         </span>
@@ -463,7 +472,7 @@ export default function OverviewPage() {
                     <li key={f.id}>
                       <Link to={`/app/pipeline?open=${f.id}`} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-subtle">
                         <div className="min-w-0">
-                          <div className="truncate text-[13px] font-medium">{f.founder.name}</div>
+                          <div className="truncate text-[14px] font-medium">{f.founder.name}</div>
                           <div className="truncate text-[12px] text-muted">{f.founder.startup.name}</div>
                         </div>
                         <Badge tone={overdue ? 'danger' : 'outline'}>{overdue ? 'Overdue · ' : ''}{fmtDate(f.followUpAt, { day: 'numeric', month: 'short' })}</Badge>

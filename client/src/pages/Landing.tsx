@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, FileText, GraduationCap, KanbanSquare, Mail, Plus, ShieldCheck, Sparkles, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/layouts/AppShell';
 import { cn } from '@/lib/utils';
 import { HeroFilm } from '@/components/landing/HeroFilm';
@@ -56,10 +56,10 @@ function LogoMarquee() {
 }
 
 const STEPS = [
-  { icon: FileText, title: 'Upload your resume', body: 'PDF or DOCX. Education, companies, skills and projects are extracted, and you confirm every field.' },
-  { icon: Sparkles, title: 'Get ranked founders', body: 'Every founder is scored on seven transparent signals, with the facts behind each point.' },
-  { icon: Mail, title: 'Review honest drafts', body: 'Short emails built only from what you really share. Edit, approve, test-send to yourself.' },
-  { icon: KanbanSquare, title: 'Track every thread', body: 'Statuses, notes, follow-up dates and a full timeline per founder.' },
+  { icon: FileText, tag: 'PDF · DOCX', title: 'Upload your resume', body: 'PDF or DOCX. Education, companies, skills and projects are extracted, and you confirm every field.' },
+  { icon: Sparkles, tag: '7 signals · 102 founders', title: 'Get ranked founders', body: 'Every founder is scored on seven transparent signals, with the facts behind each point.' },
+  { icon: Mail, tag: 'Facts only · test-send', title: 'Review honest drafts', body: 'Short emails built only from what you really share. Edit, approve, test-send to yourself.' },
+  { icon: KanbanSquare, tag: '9 statuses · timeline', title: 'Track every thread', body: 'Statuses, notes, follow-up dates and a full timeline per founder.' },
 ];
 
 function Reveal({ delay = 0, className, children }: { delay?: number; className?: string; children: ReactNode }) {
@@ -70,38 +70,78 @@ function Reveal({ delay = 0, className, children }: { delay?: number; className?
   );
 }
 
-function BentoCard({ title, body, className, children }: { title: string; body: string; className?: string; children: ReactNode }) {
+function useInView<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setSeen(true), io.disconnect()), { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
+const DOTS = { backgroundImage: 'radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1px)', backgroundSize: '18px 18px', maskImage: 'radial-gradient(ellipse 80% 70% at 50% 40%, black, transparent)' };
+const DOTS_DARK = { ...DOTS, backgroundImage: 'radial-gradient(rgb(255 255 255 / 0.10) 1px, transparent 1px)' };
+
+function BentoCard({ kicker, title, body, dark, className, children }: { kicker: string; title: string; body: string; dark?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className={cn('group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgb(0_0_0/0.25)]', className)}>
-      <div className="relative flex-1 overflow-hidden border-b border-line bg-subtle/60 p-6">{children}</div>
-      <div className="p-6">
-        <h3 className="text-[15px] font-semibold tracking-[-0.02em]">{title}</h3>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{body}</p>
+    <div
+      className={cn(
+        'group relative rounded-[26px] p-px transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgb(15_118_110/0.45)]',
+        dark ? 'bg-gradient-to-b from-white/20 via-white/5 to-white/10' : 'bg-gradient-to-b from-line-strong via-line to-line hover:from-accent/60',
+        className,
+      )}
+    >
+      <div className={cn('relative flex h-full flex-col overflow-hidden rounded-[25px]', dark ? 'bg-[#0f0f0e] text-white' : 'bg-surface')}>
+        <div className="relative min-h-[250px] flex-1 overflow-hidden p-7">
+          <div className="pointer-events-none absolute inset-0" style={dark ? DOTS_DARK : DOTS} />
+          <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-[#2dd4bf]/25 opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-100" />
+          <div className="relative flex h-full items-center justify-center">{children}</div>
+        </div>
+        <div className="relative px-7 pb-7">
+          <div className={cn('font-mono text-[11.5px] uppercase tracking-[0.14em]', dark ? 'text-[#5eead4]' : 'text-accent')}>{kicker}</div>
+          <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.025em]">{title}</h3>
+          <p className={cn('mt-2 text-[14px] leading-relaxed', dark ? 'text-white/55' : 'text-muted')}>{body}</p>
+        </div>
       </div>
     </div>
   );
 }
 
-/* Small illustrations. The values come from the bundled sample resume (docs/sample-resumes). */
+/* Illustrations. Values come from the bundled sample resume (docs/sample-resumes). */
 function ParseVisual() {
   return (
-    <div className="flex h-full items-center gap-4">
-      <div className="w-[38%] shrink-0 rounded-lg border border-line bg-surface p-3 shadow-sm">
-        <div className="mb-2 h-2 w-2/3 rounded bg-ink/80" />
-        {[90, 70, 80, 55, 75, 60, 85].map((w, i) => (
+    <div className="flex w-full max-w-[520px] items-center gap-5">
+      <div className="relative w-[36%] shrink-0 -rotate-3 rounded-xl border border-line bg-surface p-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.3)] transition-transform duration-500 group-hover:rotate-0">
+        <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium text-muted">
+          <FileText className="size-3" /> resume.pdf
+        </div>
+        <div className="mb-2.5 mt-2 h-2 w-2/3 rounded bg-ink/85" />
+        {[90, 70, 80, 55, 75, 60, 85, 50].map((w, i) => (
           <div key={i} className="mb-1.5 h-1.5 rounded bg-line" style={{ width: `${w}%` }} />
         ))}
+        <div className="absolute inset-x-0 top-0 h-full overflow-hidden rounded-xl">
+          <div className="h-8 w-full animate-[scan_2.6s_ease-in-out_infinite] bg-gradient-to-b from-transparent via-[#2dd4bf]/25 to-transparent" />
+        </div>
       </div>
-      <ArrowRight className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-1" />
       <div className="min-w-0 flex-1 space-y-2">
         {[
           ['Education', 'IIT Roorkee · B.Tech'],
           ['Experience', 'Flipkart · SWE Intern'],
           ['Skills', 'Go · React · Kubernetes'],
           ['Project', 'PayLens · 300 users'],
-        ].map(([k, v]) => (
-          <div key={k} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[12px]">
-            <span className="text-muted">{k}</span>
+        ].map(([k, v], i) => (
+          <div
+            key={k}
+            className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface/95 px-3.5 py-2.5 text-[12.5px] shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur transition-transform duration-500 group-hover:translate-x-1"
+            style={{ transitionDelay: `${i * 60}ms` }}
+          >
+            <span className="flex items-center gap-2 text-muted">
+              <Check className="size-3.5 text-accent" /> {k}
+            </span>
             <span className="truncate font-medium">{v}</span>
           </div>
         ))}
@@ -111,43 +151,64 @@ function ParseVisual() {
 }
 
 function ScoreVisual() {
+  const [ref, seen] = useInView<HTMLDivElement>();
   const rows: [string, number, number][] = [
     ['Skills overlap', 30, 30],
-    ['Experience', 12, 15],
     ['Industry', 15, 15],
+    ['Experience', 12, 15],
     ['Projects', 11, 15],
     ['Education', 5, 5],
   ];
   return (
-    <div className="space-y-2.5 rounded-xl border border-line bg-surface p-4 shadow-sm">
-      {rows.map(([l, v, w]) => (
-        <div key={l}>
-          <div className="mb-1 flex justify-between text-[11.5px]">
-            <span className="text-ink-2">{l}</span>
-            <span className="font-mono text-muted">{v}/{w}</span>
-          </div>
-          <div className="h-1 overflow-hidden rounded-full bg-subtle">
-            <div className="h-full rounded-full bg-accent transition-[width] duration-700 group-hover:opacity-90" style={{ width: `${(v / w) * 100}%` }} />
+    <div ref={ref} className="w-full max-w-[300px]">
+      <div className="mb-4 flex items-end justify-between">
+        <div>
+          <div className="text-[11px] text-white/45">Match score</div>
+          <div className="text-[44px] font-semibold leading-none tracking-[-0.05em]">
+            94<span className="text-[18px] text-white/35">/100</span>
           </div>
         </div>
-      ))}
+        <span className="rounded-full bg-[#2dd4bf]/15 px-2.5 py-1 text-[11px] font-medium text-[#5eead4]">Shared IIT Roorkee</span>
+      </div>
+      <div className="space-y-2.5">
+        {rows.map(([l, v, w], i) => (
+          <div key={l}>
+            <div className="mb-1 flex justify-between text-[11.5px]">
+              <span className="text-white/70">{l}</span>
+              <span className="font-mono text-white/45">
+                {v}/{w}
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#0f766e] to-[#5eead4] transition-[width] duration-1000 ease-out" style={{ width: seen ? `${(v / w) * 100}%` : '0%', transitionDelay: `${i * 120}ms` }} />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 function EmailVisual() {
-  const fact = 'rounded bg-accent-soft px-1 text-accent-ink';
+  const fact = 'rounded-md bg-accent-soft px-1 py-px font-medium text-accent-ink ring-1 ring-accent/15';
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 text-[12.5px] leading-relaxed shadow-sm">
-      <div className="mb-2 flex items-center justify-between border-b border-line pb-2 text-[11.5px] text-muted">
-        <span>Subject: IIT Roorkee → Razorpay</span>
-        <span className="rounded-full bg-subtle px-2 py-px">89 words</span>
+    <div className="w-full max-w-[440px] rounded-2xl border border-line bg-surface p-5 text-[13px] leading-relaxed shadow-[0_24px_50px_-28px_rgb(0_0_0/0.35)]">
+      <div className="mb-3 flex items-center gap-3 border-b border-line pb-3">
+        <span className="grid size-8 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">AM</span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[12.5px] font-medium">To: Shashank Kumar · Razorpay</div>
+          <div className="truncate text-[11.5px] text-muted">Subject: IIT Roorkee → Razorpay</div>
+        </div>
+        <span className="rounded-full bg-subtle px-2 py-0.5 font-mono text-[10.5px] text-muted">89 words</span>
       </div>
       <p className="text-ink-2">
-        I'm Aarav, and like you I studied at <span className={fact}>IIT Roorkee</span>. Most recently I worked as a <span className={fact}>Software Engineering Intern at Flipkart</span> and built <span className={fact}>PayLens</span>. I work hands-on with <span className={fact}>Go and React</span>…
+        I'm Aarav, and like you I studied at <span className={fact}>IIT Roorkee</span>. Most recently I was a <span className={fact}>SWE Intern at Flipkart</span> and built <span className={fact}>PayLens</span>. I work with <span className={fact}>Go and React</span>…
       </p>
-      <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
-        <ShieldCheck className="size-3.5 text-accent" /> Every highlighted phrase traces to a stored fact
+      <div className="mt-4 flex items-center justify-between rounded-xl bg-subtle px-3 py-2 text-[11.5px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck className="size-3.5 text-accent" /> 4 of 4 claims traced to facts
+        </span>
+        <span className="font-medium text-accent-ink">Approved</span>
       </div>
     </div>
   );
@@ -155,19 +216,27 @@ function EmailVisual() {
 
 function PipelineVisual() {
   const cols = [
-    { t: 'Saved', n: 3 },
-    { t: 'Draft', n: 2 },
-    { t: 'Test sent', n: 1 },
+    { t: 'Saved', n: 3, dot: '#a3a39d' },
+    { t: 'Draft', n: 2, dot: '#f47230' },
+    { t: 'Test sent', n: 1, dot: '#257de0' },
+    { t: 'Replied', n: 1, dot: '#00b894' },
   ];
   return (
-    <div className="grid h-full grid-cols-3 gap-2">
-      {cols.map((c) => (
-        <div key={c.t} className="rounded-lg border border-line bg-surface/70 p-2">
-          <div className="mb-2 text-[11px] font-medium text-muted">{c.t}</div>
+    <div className="grid w-full max-w-[560px] grid-cols-4 gap-2.5">
+      {cols.map((c, ci) => (
+        <div key={c.t} className="rounded-xl border border-line bg-subtle/70 p-2">
+          <div className="mb-2 flex items-center gap-1.5 px-0.5 text-[11px] font-medium text-ink-2">
+            <span className="size-1.5 rounded-full" style={{ background: c.dot }} /> {c.t}
+            <span className="ml-auto font-mono text-faint">{c.n}</span>
+          </div>
           {Array.from({ length: c.n }).map((_, i) => (
-            <div key={i} className="mb-1.5 rounded-md border border-line bg-surface p-2 shadow-sm transition-transform group-hover:-translate-y-px">
+            <div
+              key={i}
+              className="mb-1.5 rounded-lg border border-line bg-surface p-2 shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-transform duration-500 group-hover:-translate-y-0.5"
+              style={{ transitionDelay: `${(ci * 3 + i) * 40}ms` }}
+            >
               <div className="h-1.5 w-3/4 rounded bg-ink/70" />
-              <div className="mt-1 h-1.5 w-1/2 rounded bg-line" />
+              <div className="mt-1.5 h-1.5 w-1/2 rounded bg-line" />
             </div>
           ))}
         </div>
@@ -263,44 +332,63 @@ export default function LandingPage() {
       </section>
 
       {/* ───────── Features ───────── */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <div className="max-w-2xl">
-          <p className="text-[13px] font-medium text-accent">The product</p>
-          <h2 className="mt-2 text-[34px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[42px]">Everything between a resume and a reply.</h2>
-          <p className="mt-4 text-[15px] leading-relaxed text-muted">No black-box AI. Every score, sentence and contact status can be traced back to a fact you can inspect.</p>
+      <section className="relative mx-auto max-w-6xl px-6 py-28">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+            <span className="size-1.5 rounded-full bg-accent" /> The product
+          </span>
+          <h2 className="mt-5 text-[38px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[54px]">
+            Everything between
+            <br />
+            <span className="bg-gradient-to-r from-[#0f766e] via-[#14b8a6] to-[#0f766e] bg-clip-text text-transparent">a resume and a reply.</span>
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-muted">No black-box AI. Every score, sentence and contact status can be traced back to a fact you can inspect.</p>
         </div>
-        <div className="mt-12 grid gap-4 md:grid-cols-6">
-          <BentoCard className="md:col-span-4" title="Resume to structured profile" body="PDF and DOCX parsing into education, experience, skills and projects. Nothing is used until you confirm it.">
+        <div className="mt-16 grid gap-5 md:grid-cols-12">
+          <BentoCard className="md:col-span-7" kicker="01 · Parse" title="Resume to structured profile" body="PDF and DOCX parsing into education, experience, skills and projects. Nothing is used until you confirm it.">
             <ParseVisual />
           </BentoCard>
-          <BentoCard className="md:col-span-2" title="Scores you can read" body="Seven weighted signals, shown point by point.">
+          <BentoCard dark className="md:col-span-5" kicker="02 · Score" title="Scores you can read" body="Seven weighted signals, shown point by point, with the fact behind each one.">
             <ScoreVisual />
           </BentoCard>
-          <BentoCard className="md:col-span-3" title="Emails with zero invention" body="Drafts are assembled from shared facts only. No made-up achievements, no fake connections.">
+          <BentoCard className="md:col-span-5" kicker="03 · Write" title="Emails with zero invention" body="Drafts are assembled from shared facts only. No made-up achievements, no fake connections.">
             <EmailVisual />
           </BentoCard>
-          <BentoCard className="md:col-span-3" title="A pipeline, not a spreadsheet" body="Board and list views, notes, follow-ups and a timeline for every founder.">
+          <BentoCard className="md:col-span-7" kicker="04 · Track" title="A pipeline, not a spreadsheet" body="Board and list views, notes, follow-up dates and a full timeline for every founder.">
             <PipelineVisual />
           </BentoCard>
         </div>
       </section>
 
       {/* ───────── How it works ───────── */}
-      <section className="border-y border-line bg-surface">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="text-[28px] font-semibold tracking-[-0.035em]">Four steps, about ten minutes.</h2>
-          <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="relative overflow-hidden bg-[#0d0d0c] text-white">
+        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px)', backgroundSize: '56px 56px', maskImage: 'radial-gradient(ellipse 70% 80% at 50% 0%, black, transparent)' }} />
+        <div className="pointer-events-none absolute left-1/2 top-0 h-64 w-[700px] -translate-x-1/2 rounded-full bg-[#2dd4bf]/10 blur-3xl" />
+        <div className="relative mx-auto max-w-6xl px-6 py-28">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-[#5eead4]">How it works</span>
+              <h2 className="mt-4 text-[38px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[52px]">
+                Four steps,
+                <br />
+                <span className="text-white/45">about ten minutes.</span>
+              </h2>
+            </div>
+            <p className="max-w-sm text-[15px] leading-relaxed text-white/55">From a PDF on your laptop to an approved, fact-checked email in your own inbox, without a single founder being contacted.</p>
+          </div>
+
+          <ol className="relative mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="relative">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-9 place-items-center rounded-xl bg-ink text-white">
-                    <s.icon className="size-4" />
+              <li key={s.title} className="group relative flex flex-col rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition-all duration-500 hover:-translate-y-1 hover:border-[#2dd4bf]/40 hover:bg-white/[0.05]">
+                <div className="flex items-center justify-between">
+                  <span className="relative grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-[#2dd4bf] to-[#0f766e] text-[#0d0d0c] shadow-[0_10px_30px_-10px_rgb(45_212_191/0.6)]">
+                    <s.icon className="size-5" strokeWidth={2.2} />
                   </span>
-                  <span className="h-px flex-1 bg-line" />
-                  <span className="font-mono text-[12px] text-faint">0{i + 1}</span>
+                  <span className="bg-gradient-to-b from-white/80 to-white/5 bg-clip-text font-mono text-[44px] font-semibold leading-none tracking-[-0.06em] text-transparent">0{i + 1}</span>
                 </div>
-                <h3 className="mt-5 text-[15px] font-semibold tracking-[-0.02em]">{s.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.body}</p>
+                <h3 className="mt-8 text-[18px] font-semibold tracking-[-0.025em]">{s.title}</h3>
+                <p className="mb-6 mt-2 text-[14px] leading-relaxed text-white/55">{s.body}</p>
+                <span className="mt-auto inline-flex self-start rounded-full border border-white/10 px-2.5 py-1 font-mono text-[11px] text-white/50">{s.tag}</span>
               </li>
             ))}
           </ol>
@@ -308,30 +396,60 @@ export default function LandingPage() {
       </section>
 
       {/* ───────── Comparison ───────── */}
-      <section className="mx-auto max-w-6xl px-6 pt-24">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[13px] font-medium text-accent">Why it works</p>
-          <h2 className="mt-2 text-[34px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[42px]">Founders ignore spam. They answer relevance.</h2>
+      <section className="mx-auto max-w-6xl px-6 pt-28">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-ink-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+            <span className="size-1.5 rounded-full bg-accent" /> Why it works
+          </span>
+          <h2 className="mt-5 text-[38px] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[54px]">
+            Founders ignore spam.
+            <br />
+            <span className="text-muted">They answer relevance.</span>
+          </h2>
         </div>
-        <div className="mt-12 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_60px_-32px_rgb(0_0_0/0.25)]">
-          <div className="grid grid-cols-[1fr_1fr] border-b border-line text-[12.5px] font-medium sm:grid-cols-[0.8fr_1fr_1fr]">
-            <div className="hidden px-6 py-4 text-muted sm:block" />
-            <div className="px-6 py-4 text-muted">Mass cold-email tools</div>
-            <div className="flex items-center gap-2 bg-[#121211] px-6 py-4 text-white">
-              <span className="size-1.5 rounded-full bg-[#2dd4bf]" /> Proofr
+        <div className="mt-16 grid items-stretch gap-5 lg:grid-cols-2">
+          <div className="rounded-[26px] border border-line bg-surface/70 p-8">
+            <div className="flex items-center justify-between">
+              <div className="text-[15px] font-semibold text-muted">Mass cold-email tools</div>
+              <span className="rounded-full bg-danger-soft px-2.5 py-1 text-[11px] font-medium text-danger">Ignored</span>
             </div>
+            <ul className="mt-6 space-y-5">
+              {COMPARE.map(([k, them]) => (
+                <li key={k} className="flex gap-3.5">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-subtle text-faint ring-1 ring-line">
+                    <X className="size-3.5" />
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-faint">{k}</div>
+                    <div className="mt-0.5 text-[14.5px] text-muted">{them}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-          {COMPARE.map(([k, them, us], i) => (
-            <div key={k} className={cn('grid grid-cols-[1fr_1fr] text-[13.5px] sm:grid-cols-[0.8fr_1fr_1fr]', i > 0 && 'border-t border-line')}>
-              <div className="col-span-2 px-6 pt-4 text-[12px] font-medium text-faint sm:col-span-1 sm:py-4 sm:text-[13px] sm:text-ink">{k}</div>
-              <div className="flex items-start gap-2 px-6 py-4 text-muted">
-                <X className="mt-0.5 size-4 shrink-0 text-faint" /> {them}
+          <div className="relative overflow-hidden rounded-[26px] bg-[#0f0f0e] p-8 text-white shadow-[0_40px_80px_-40px_rgb(15_118_110/0.6)]">
+            <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-[#2dd4bf]/20 blur-3xl" />
+            <div className="pointer-events-none absolute inset-0" style={DOTS_DARK} />
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-2.5 text-[15px] font-semibold">
+                <Logo className="[&_span]:hidden [&_svg_rect]:fill-white [&_svg_path]:stroke-[#0f0f0e]" /> Proofr
               </div>
-              <div className="flex items-start gap-2 bg-accent-soft/50 px-6 py-4 font-medium text-ink">
-                <Check className="mt-0.5 size-4 shrink-0 text-accent" /> {us}
-              </div>
+              <span className="rounded-full bg-[#2dd4bf]/15 px-2.5 py-1 text-[11px] font-medium text-[#5eead4]">Worth replying to</span>
             </div>
-          ))}
+            <ul className="relative mt-6 space-y-5">
+              {COMPARE.map(([k, , us]) => (
+                <li key={k} className="flex gap-3.5">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2dd4bf] to-[#0f766e] text-[#0f0f0e]">
+                    <Check className="size-3.5" strokeWidth={3} />
+                  </span>
+                  <div>
+                    <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-white/40">{k}</div>
+                    <div className="mt-0.5 text-[14.5px] font-medium text-white/90">{us}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
