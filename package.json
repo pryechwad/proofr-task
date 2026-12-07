@@ -1,0 +1,16 @@
+{
+  "name": "proofr-outreach",
+  "private": true,
+  "description": "Cold-emailing tool for reaching Indian startup founders — Proofr founding full-stack assignment",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "db:migrate": "npm run db:deploy --prefix server",
+    "db:seed": "npm run db:seed --prefix server",
+    "verify:data": "npm run verify:data --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "test": "npm test --prefix server",
+    "test:integration": "npm run test:integration --prefix server"
+  }
+}
