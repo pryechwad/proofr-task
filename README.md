@@ -71,7 +71,7 @@ The landing page plays an 80-second recording of the real app in use: sign up, r
 | **Startup database** | 45 curated Indian startups and 102 founders, each record with a source URL and live verification. Search, filters, sort, pagination, detail pages, CSV export, and CSV import (private to the importer) with duplicate detection. |
 | **Founder discovery** | Filter by industry, stage, location, minimum match score, contact availability and recently added. Save a founder, mark one not relevant, add to outreach, or generate an email. |
 | **Matching** | A transparent weighted model (TF-IDF + rules) across 7 signals. Every reason, shared fact, outreach angle and "missing information" note comes from real data. |
-| **Email workspace** | Drafts are built only from shared facts. Regenerate (new wording, same facts), **Rewrite with AI (Grok, fact-checked server-side)**, edit, save, preview, copy, approve, then **test-send** (via Brevo or SMTP, or a free Ethereal sandbox). |
+| **Email workspace** | Drafts are built only from shared facts. Regenerate (new wording, same facts), **Rewrite with Proofr Assist (AI, fact-checked server-side)**, edit, save, preview, copy, approve, then **test-send** (via Brevo or SMTP, or a free Ethereal sandbox). |
 | **Outreach pipeline** | 9 statuses, notes, follow-up dates and a full timeline per founder. List and board views, search, filter and sort. |
 | **Dashboard** | Live outreach funnel, metric cards with small charts, 6-month activity chart, a fit-profile radar for your best match, an industry breakdown of strong matches, a next-steps checklist, follow-ups and recent activity. |
 | **Analytics** | Aggregated on the backend: KPIs, status distribution, match-score distribution and monthly activity. Every chart has a table view. |
@@ -103,12 +103,26 @@ The base generator is deterministic, with no LLM and no API key needed:
 
 Nothing is invented: no fake achievements, mutual connections or flattery about funding rounds.
 
-**Optional: Rewrite with AI (Grok).** When `XAI_API_KEY` is set, the editor shows *Rewrite with AI* with a tone picker (natural, concise, warm, confident).
+## Proofr Assist (optional AI)
 
-- Grok re-phrases the draft from the **same facts object** and nothing else.
-- The server fact-checks the result (`server/src/utils/grounding.ts`). Any name, acronym, number, link or email address that isn't in the facts gets the rewrite rejected, after one corrective retry.
-- The rewrite resets approval, can be undone from the toast, and is logged in the timeline.
-- `GROQ_API_KEY` works as an alternative provider, and `AI_MODEL` overrides the model.
+When `GROQ_API_KEY` is set (Groq's free tier, open-weight model `openai/gpt-oss-120b` by default), two features switch on. Without the key, the UI hides them and everything else works the same.
+
+**1. Rewrite with Proofr Assist** (email editor, with tones: natural, concise, warm, confident)
+
+- Re-phrases the template draft using **only the same facts object**.
+- The server checks every rewrite before saving it (`server/src/utils/grounding.ts`). It rejects:
+  - any name, acronym, number, link or email address that isn't in the facts;
+  - inflated words the facts don't use ("graduate", "led", "senior", "founded", …);
+  - a project credited to a job when they are separate facts ("at Flipkart I built PayLens").
+- On a rejection the model gets one corrective retry. If it fails again, the draft is left unchanged and the user is told why.
+- A rewrite resets approval, can be undone from the toast, and is logged in the founder's timeline.
+
+**2. Resume suggestions** (right after upload, and under Profile → Resume suggestions)
+
+- *What stands out*, *Make your resume stronger*, *Roles to target*, *Sectors in our database that fit you*, and a suggested headline you can apply.
+- Statements about the user are checked against the resume text, and any that can't be traced back to it are dropped. Sectors are limited to the ones in the database.
+
+**Limits:** 30 requests an hour per user. When the user's hourly limit or Groq's free-tier limit is hit, the user sees a clear message with the wait time ("Proofr Assist is handling a lot of requests right now. Please try again in 23 seconds."). The assistant never sends email.
 
 ## The startup and founder database
 
@@ -139,7 +153,7 @@ Full results: [docs/verification-report.md](docs/verification-report.md).
 
 **Database:** PostgreSQL with Prisma (migrations and seed)
 
-No Docker and no Python services. The core product needs no API keys. The AI rewrite is optional (`XAI_API_KEY`).
+No Docker and no Python services. The core product needs no API keys. Proofr Assist is optional (`GROQ_API_KEY`, free tier).
 
 ## Architecture
 
@@ -225,7 +239,7 @@ Open http://localhost:5180, create an account and upload the fictional sample re
 | `PORT` | no | API port, default `4000` |
 | `NODE_ENV` | no | `development` or `production` (production sets `Secure; SameSite=None` cookies) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | no | Real SMTP for test sends and reset emails |
-| `XAI_API_KEY` | no | Enables *Rewrite with AI* via Grok (xAI). `GROQ_API_KEY` works too; `AI_MODEL` overrides the model |
+| `GROQ_API_KEY` | no | Turns on Proofr Assist (email rewrite + resume suggestions). `AI_MODEL` overrides the model (default `openai/gpt-oss-120b`) |
 | `BREVO_API_KEY` | no | Send via Brevo's HTTPS API instead of SMTP (hosts that block SMTP, e.g. Render free); needs `SMTP_FROM` |
 | `TRUST_PROXY` | no | Proxy hops in front of the API (`2` for Vercel → Render) |
 | `USE_ETHEREAL_FALLBACK` | no | `true` sends test mails to an Ethereal sandbox when SMTP is not set |
