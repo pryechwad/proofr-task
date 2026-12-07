@@ -219,7 +219,7 @@ Open http://localhost:5180, create an account and upload the fictional sample re
 | `NODE_ENV` | no | `development` or `production` (production sets `Secure; SameSite=None` cookies) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | no | Real SMTP for test sends and reset emails |
 | `BREVO_API_KEY` | no | Send via Brevo's HTTPS API instead of SMTP (hosts that block SMTP, e.g. Render free); needs `SMTP_FROM` |
-| `TRUST_PROXY` | no | Proxy hops in front of the app (`1` on Render) |
+| `TRUST_PROXY` | no | Proxy hops in front of the API (`2` for Vercel → Render) |
 | `USE_ETHEREAL_FALLBACK` | no | `true` sends test mails to an Ethereal sandbox when SMTP is not set |
 | `TEST_EMAIL_ALLOWLIST` | no | Extra comma-separated addresses that test sends may go to |
 | `DATABASE_URL_TEST` | no | Database for the integration tests (defaults to `.../proofr_test`) |
@@ -318,19 +318,24 @@ All routes are under `/api`. Everything except health and auth requires the sess
 
 ## Deployment
 
-Live on Render's free plan: **https://proofr-outreach.onrender.com**
+- **Frontend:** Vercel (`client/`)
+- **Backend + database:** Render free plan. API at `https://proofr-outreach.onrender.com/api`, plus a free Render Postgres.
 
-One web service serves both the API (`/api/*`) and the built React app, so the browser only talks to one origin and the HTTP-only session cookie is first-party (works on Safari and mobile). The setup is in [`render.yaml`](render.yaml):
+**How they connect.** `client/vercel.json` forwards every `/api/*` request from the Vercel site to the Render API, so the browser only ever talks to the Vercel domain. The HTTP-only session cookie is first-party, so it works on Safari and mobile, and no CORS setup is needed. `VITE_API_URL` stays unset.
 
-- **Database:** free Render Postgres (`proofr-db`), wired in as `DATABASE_URL`.
-- **Build:** installs `server/` and `client/`, then `npm run build` (Prisma client, API, and Vite build into `client/dist`).
-- **Start:** `prisma migrate deploy`, then the seed (upserts only, so it is safe on every restart: 45 startups, 102 founders), then the server.
-- **Env:** `NODE_ENV=production`, a generated `JWT_SECRET`, `CLIENT_URL`, `TRUST_PROXY=1`.
-- **Email:** Render's free plan blocks outbound SMTP, so on Render, test sends go through **Brevo's HTTPS API**. Set `BREVO_API_KEY` (free: 300 emails a day) and `SMTP_FROM` (a sender verified in Brevo). Without them, sending fails within about 10 s with a clear message, and the draft can still be copied. Either way, test sends can only go to your own account email, never to founders.
+**Backend (Render)** comes from [`render.yaml`](render.yaml):
 
-To run your own copy: *Render → New → Blueprint →* pick this repo.
+- root `server/`, build `npm ci --include=dev && npm run build`
+- start: `prisma migrate deploy`, then the seed (upserts only: 45 startups, 102 founders), then the server
+- env:
+  - `NODE_ENV=production` and a generated `JWT_SECRET`
+  - `CLIENT_URL` = the Vercel URL (used for password-reset links)
+  - `TRUST_PROXY=2` (Vercel edge + Render load balancer)
+- **Email:** Render's free plan blocks outbound SMTP, so test sends go through **Brevo's HTTPS API**. Set `BREVO_API_KEY` (free: 300 emails a day) and `SMTP_FROM` (a sender verified in Brevo). Without them, sending fails within about 10 s with a clear message, and the draft can still be copied. Test sends only ever go to your own account email, never to founders.
 
-Free-plan limits: the service sleeps after 15 minutes idle (the first request then takes about 30–60 s), and the free Postgres expires after 30 days unless it is upgraded or moved (any Postgres URL works, e.g. Supabase or Neon).
+**Frontend (Vercel):** import the repo, set **Root Directory = `client`**, deploy. The framework (Vite), build command and rewrites come from `client/vercel.json`. If the backend runs under another hostname, change it there.
+
+Free-plan limits: the API sleeps after 15 minutes idle (the first request then takes about 30–60 s), and the free Postgres expires after 30 days unless it is upgraded or moved (any Postgres URL works, e.g. Supabase or Neon).
 
 ## Limitations and next steps
 

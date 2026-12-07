@@ -1,14 +1,15 @@
-# Render Blueprint: one free web service serves the API and the built React app from the same
-# origin (first-party session cookie), backed by a free Render Postgres.
+# Render Blueprint for the backend (API + free Postgres). The frontend is on Vercel and forwards
+# /api/* here (client/vercel.json), so the browser sees one origin and the session cookie is first-party.
 services:
   - type: web
     name: proofr-outreach
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci --prefix server --include=dev && npm ci --prefix client --include=dev && npm run build
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
     # Apply migrations and (idempotently) load the verified startup dataset, then start.
-    startCommand: cd server && npx prisma migrate deploy && npm run db:seed:prod && npm start
+    startCommand: npx prisma migrate deploy && npm run db:seed:prod && npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -20,11 +21,15 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_URL
-        value: https://proofr-outreach.onrender.com
+        sync: false # the Vercel URL, used for CORS and password-reset links
       - key: TRUST_PROXY
-        value: "1"
+        value: "2" # Vercel edge + Render load balancer
       - key: USE_ETHEREAL_FALLBACK
         value: "true"
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_FROM
+        sync: false
 
 databases:
   - name: proofr-db
