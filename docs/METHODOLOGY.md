@@ -45,7 +45,7 @@ Mapped solves a version of this for US banking recruiting: a database, a "connec
 
 ### What I chose not to build (yet)
 
-- **An LLM writer.** Cheaper, faster and safer to start with templates that cannot hallucinate (§4).
+- **An LLM as the main writer.** Templates that cannot hallucinate are the base. AI is an optional layer on top that only re-phrases them and is fact-checked by the server (§4).
 - **Real sending.** Out of scope by the brief, and the right call: trust comes before volume.
 - **Scraping LinkedIn or Crunchbase.** It breaks their terms and makes the data legally fragile.
 
@@ -153,10 +153,19 @@ If a preference is missing, the signal takes a neutral value and the product tel
 
 **The trade-off, stated plainly:** templates read less naturally than an LLM, but they are free, instant, predictable and cannot make things up. For a product whose whole promise is honesty, that was the right first bet.
 
+### Optional AI rewrite (Grok), with a fact-check
+
+Templates fix accuracy, but they can sound stiff. So I added **"Rewrite with AI"** on top, not instead:
+
+- The model (Grok via xAI's API; Groq also works) gets **only the same facts object** plus the template draft, with a tone: natural, concise, warm or confident.
+- The prompt forbids new companies, schools, people, numbers, links or claims. I don't rely on the prompt alone: the **server fact-checks every rewrite**. Any proper noun, acronym, number, link or email address that isn't in the facts or the original draft gets the rewrite rejected. The model gets one corrective retry; if it still invents something, the user keeps their draft and sees exactly what was rejected ("added details we can't verify (Google)").
+- An AI rewrite always needs a **fresh human approval**, it can be **undone in one click**, and it is logged in the founder's activity timeline.
+- It is off unless `XAI_API_KEY` is set. Without it, the product works exactly as before at ₹0.
+
 ## 5. Tools and AI used
 
 - **AI coding assistant:** I used Claude Code (Anthropic) as a pair programmer for scaffolding, implementation, tests and debugging. I owned the product decisions: the problem framing, the data rules, the scoring model, the honesty constraints and the architecture. I reviewed and tested what was produced.
-- **AI inside the product:** none at runtime. Matching is a hand-written TF-IDF plus rules model in TypeScript, emails come from deterministic templates, and resume parsing is rule-based. **No API keys are needed to run it.**
+- **AI inside the product:** one optional feature, **"Rewrite with AI" using Grok (xAI)**, which re-phrases a template draft from the same facts and is fact-checked by the server before the user sees it (§4). Everything else is deterministic: matching is a hand-written TF-IDF plus rules model in TypeScript, the base email comes from templates, and resume parsing is rule-based. **The core product needs no API keys.**
 - **Free and open-source tools:** pdf-parse and mammoth (resume text), Node's built-in DNS (MX checks), Nodemailer with an **Ethereal** sandbox (a free test inbox when no SMTP is configured), Prisma, PostgreSQL, Recharts, Radix UI, Tailwind CSS, and Playwright with the system Edge browser for automated UI checks and the recorded product tour.
 
 ## 6. Tech stack and architecture
@@ -180,7 +189,7 @@ React (Vite, TypeScript) ── /api, session cookie ──▶ Express 5 (TypeSc
 
 | | Today | At scale (illustrative) |
 |---|---|---|
-| AI at runtime | ₹0 (no LLM) | Optionally a small open model for phrasing; still no per-token API |
+| AI at runtime | ₹0 by default; the optional Grok rewrite costs fractions of a cent per draft (about 1,000 tokens) | Capped per user (30 rewrites an hour); a small open model could replace it at scale |
 | Hosting | ₹0 on free tiers (static frontend, a free Node service, free Postgres such as Neon or Supabase) | A small paid server and managed Postgres: roughly tens of dollars a month for thousands of users |
 | Sending email | ₹0 (Ethereal, or the user's own SMTP) | Real sends go **from the user's own Gmail or Outlook via OAuth**: no sending infrastructure to pay for, and deliverability stays tied to the user's reputation, not ours |
 | Data | ₹0 cash + curation time | About $15–25 per 1,000 founders for paid verification and finding (§3) |
@@ -194,7 +203,7 @@ React (Vite, TypeScript) ── /api, session cookie ──▶ Express 5 (TypeSc
 - **Founder evidence is partial.** 45 of 102 names were confirmed on company pages. The rest are unconfirmed by the script, not disproven.
 - **Email candidates are not confirmed mailboxes.** The product stops at "MX checked" and says so everywhere. There is no paid verifier integration yet.
 - **Resume parsing is rule-based.** It works well on typical text resumes (PDF and DOCX tested) and can miss parts of unusual layouts. Scanned or image-only PDFs aren't supported. The review step exists so users can fix anything.
-- **Templates are less varied than an LLM** (three phrasings per part). I chose correctness and zero cost over fluency.
+- **Templates are less varied than an LLM** (three phrasings per part). The optional Grok rewrite adds fluency. Its fact-check catches invented names, numbers and links, but not a subtly reworded claim, which is why a human approves every draft.
 - **No real sending and no reply detection.** "Contacted" and "Replied" are set by the user, so analytics never claim delivery, opens or replies.
 - **Ranking is computed on request.** Fine at this size; at scale it would be pre-computed.
 - **Not deployed yet.** It runs locally with clear setup steps; deployment steps are in the README.

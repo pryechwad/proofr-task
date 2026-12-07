@@ -26,6 +26,8 @@ services:
         value: "2" # Vercel edge + Render load balancer
       - key: USE_ETHEREAL_FALLBACK
         value: "true"
+      - key: XAI_API_KEY
+        sync: false # enables "Rewrite with AI" (Grok)
       - key: BREVO_API_KEY
         sync: false
       - key: SMTP_FROM

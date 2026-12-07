@@ -71,7 +71,7 @@ The landing page plays an 80-second recording of the real app in use: sign up, r
 | **Startup database** | 45 curated Indian startups and 102 founders, each record with a source URL and live verification. Search, filters, sort, pagination, detail pages, CSV export, and CSV import (private to the importer) with duplicate detection. |
 | **Founder discovery** | Filter by industry, stage, location, minimum match score, contact availability and recently added. Save a founder, mark one not relevant, add to outreach, or generate an email. |
 | **Matching** | A transparent weighted model (TF-IDF + rules) across 7 signals. Every reason, shared fact, outreach angle and "missing information" note comes from real data. |
-| **Email workspace** | Drafts are built only from shared facts. Regenerate (new wording, same facts), edit, save, preview, copy, approve, then **test-send** (via SMTP, or a free Ethereal sandbox when SMTP isn't configured). |
+| **Email workspace** | Drafts are built only from shared facts. Regenerate (new wording, same facts), **Rewrite with AI (Grok, fact-checked server-side)**, edit, save, preview, copy, approve, then **test-send** (via Brevo or SMTP, or a free Ethereal sandbox). |
 | **Outreach pipeline** | 9 statuses, notes, follow-up dates and a full timeline per founder. List and board views, search, filter and sort. |
 | **Dashboard** | Live outreach funnel, metric cards with small charts, 6-month activity chart, a fit-profile radar for your best match, an industry breakdown of strong matches, a next-steps checklist, follow-ups and recent activity. |
 | **Analytics** | Aggregated on the backend: KPIs, status distribution, match-score distribution and monthly activity. Every chart has a table view. |
@@ -95,13 +95,20 @@ The explanation is built from the same data as the score. Example: "You both stu
 
 ## Honest email generation
 
-There is **no LLM and no paid API** at runtime. The generator is deterministic:
+The base generator is deterministic, with no LLM and no API key needed:
 
 1. It builds a facts object: your shared education, companies, skills, top project and most recent role, plus the founder's company description.
 2. It fills short, varied templates from those facts only.
 3. The workspace shows "Facts this draft is built from", so you can check every claim.
 
 Nothing is invented: no fake achievements, mutual connections or flattery about funding rounds.
+
+**Optional: Rewrite with AI (Grok).** When `XAI_API_KEY` is set, the editor shows *Rewrite with AI* with a tone picker (natural, concise, warm, confident).
+
+- Grok re-phrases the draft from the **same facts object** and nothing else.
+- The server fact-checks the result (`server/src/utils/grounding.ts`). Any name, acronym, number, link or email address that isn't in the facts gets the rewrite rejected, after one corrective retry.
+- The rewrite resets approval, can be undone from the toast, and is logged in the timeline.
+- `GROQ_API_KEY` works as an alternative provider, and `AI_MODEL` overrides the model.
 
 ## The startup and founder database
 
@@ -132,7 +139,7 @@ Full results: [docs/verification-report.md](docs/verification-report.md).
 
 **Database:** PostgreSQL with Prisma (migrations and seed)
 
-No Docker, no Python services, no paid APIs and no API keys are required.
+No Docker and no Python services. The core product needs no API keys. The AI rewrite is optional (`XAI_API_KEY`).
 
 ## Architecture
 
@@ -218,6 +225,7 @@ Open http://localhost:5180, create an account and upload the fictional sample re
 | `PORT` | no | API port, default `4000` |
 | `NODE_ENV` | no | `development` or `production` (production sets `Secure; SameSite=None` cookies) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | no | Real SMTP for test sends and reset emails |
+| `XAI_API_KEY` | no | Enables *Rewrite with AI* via Grok (xAI). `GROQ_API_KEY` works too; `AI_MODEL` overrides the model |
 | `BREVO_API_KEY` | no | Send via Brevo's HTTPS API instead of SMTP (hosts that block SMTP, e.g. Render free); needs `SMTP_FROM` |
 | `TRUST_PROXY` | no | Proxy hops in front of the API (`2` for Vercel → Render) |
 | `USE_ETHEREAL_FALLBACK` | no | `true` sends test mails to an Ethereal sandbox when SMTP is not set |
