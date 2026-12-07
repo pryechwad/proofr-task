@@ -28,6 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
+  // Mark the user signed out first (so route guards redirect at once), then drop every other
+  // cached query. qc.clear() would also drop ['me'] itself and leave the screen on the old user.
+  const signOutLocally = () => {
+    qc.setQueryData(['me'], null);
+    qc.cancelQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+  };
+
   useEffect(() => {
     const onUnauthorized = () => {
       qc.setQueryData(['me'], null);
@@ -42,8 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser: (u) => qc.setQueryData(['me'], u),
     logout: async () => {
       await api.post('/auth/logout').catch(() => undefined);
-      qc.clear();
-      qc.setQueryData(['me'], null);
+      signOutLocally();
     },
     refresh: () => me.refetch(),
   };
