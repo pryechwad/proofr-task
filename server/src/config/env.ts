@@ -12,6 +12,10 @@ const schema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().optional().default(''),
   BREVO_API_KEY: z.string().optional().default(''),
+  XAI_API_KEY: z.string().optional().default(''),
+  GROQ_API_KEY: z.string().optional().default(''),
+  AI_MODEL: z.string().optional().default(''),
+  AI_BASE_URL: z.string().optional().default(''),
   USE_ETHEREAL_FALLBACK: z
     .string()
     .optional()

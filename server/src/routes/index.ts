@@ -17,6 +17,7 @@ import {
 
 const isTest = process.env.NODE_ENV === 'test';
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: isTest ? 1000 : 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'Too many attempts — try again in a few minutes' } } });
+const aiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: isTest ? 1000 : 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'AI rewrite limit reached (30/hour)' } } });
 const sendLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: isTest ? 1000 : 20, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: { code: 'RATE_LIMIT', message: 'Test-send limit reached (20/hour)' } } });
 
 const resumeUpload = multer({
@@ -90,6 +91,7 @@ api.post('/emails', validate(v.draftCreateSchema), emails.create);
 api.get('/emails/:id', emails.get);
 api.put('/emails/:id', validate(v.draftUpdateSchema), emails.update);
 api.post('/emails/:id/regenerate', validate(v.regenerateSchema), emails.regenerate);
+api.post('/emails/:id/ai-rewrite', aiLimiter, validate(v.aiRewriteSchema), emails.aiRewrite);
 api.post('/emails/:id/approve', emails.approve);
 api.post('/emails/:id/test-send', sendLimiter, validate(v.testSendSchema), emails.testSend);
 api.delete('/emails/:id', emails.remove);

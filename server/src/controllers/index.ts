@@ -129,6 +129,7 @@ export const emailController = {
   create: async (req: Request, res: Response) => res.status(201).json(await emails.createDraft(uid(req), req.body.founderId, req.body.purpose, req.body.variant)),
   update: async (req: Request, res: Response) => res.json(await emails.updateDraft(uid(req), p(req, 'id'), req.body.subject, req.body.body)),
   regenerate: async (req: Request, res: Response) => res.json(await emails.regenerate(uid(req), p(req, 'id'), req.body?.purpose)),
+  aiRewrite: async (req: Request, res: Response) => res.json(await emails.aiRewrite(uid(req), p(req, 'id'), req.body?.tone)),
   approve: async (req: Request, res: Response) => res.json(await emails.approveDraft(uid(req), p(req, 'id'))),
   testSend: async (req: Request, res: Response) => res.json(await emails.testSend(uid(req), p(req, 'id'), req.body?.to)),
   async remove(req: Request, res: Response) {

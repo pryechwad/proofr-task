@@ -90,6 +90,7 @@ export const draftUpdateSchema = z.object({
   body: z.string().trim().min(1, 'Body is required').max(5000),
 });
 export const regenerateSchema = z.object({ purpose: str(200).optional() });
+export const aiRewriteSchema = z.object({ tone: z.enum(['natural', 'concise', 'warm', 'confident']).optional() });
 export const testSendSchema = z.object({ to: z.string().trim().toLowerCase().email().optional() });
 
 export const OUTREACH_STATUSES = ['DISCOVERED', 'SAVED', 'DRAFT', 'APPROVED', 'TEST_SENT', 'CONTACTED', 'REPLIED', 'FOLLOW_UP', 'CLOSED'] as const;
