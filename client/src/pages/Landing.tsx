@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, FileText, GraduationCap, KanbanSquare, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, FileText, GraduationCap, KanbanSquare, Mail, Plus, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Logo } from '@/layouts/AppShell';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,48 @@ const PROOF = [
   { value: '45/45', label: 'company domains MX-checked' },
   { value: '₹0', label: 'paid AI. Runs fully local' },
 ];
+
+/* Startups that are really in the seeded database (server/prisma/data/startups.ts). */
+const LOGOS: [string, string][] = [
+  ['Razorpay', 'razorpay.com'], ['Zerodha', 'zerodha.com'], ['Postman', 'postman.com'], ['BrowserStack', 'browserstack.com'],
+  ['CRED', 'cred.club'], ['Groww', 'groww.in'], ['Freshworks', 'freshworks.com'], ['Chargebee', 'chargebee.com'],
+  ['Hasura', 'hasura.io'], ['Sarvam AI', 'sarvam.ai'], ['Zepto', 'zeptonow.com'], ['Swiggy', 'swiggy.com'],
+  ['Meesho', 'meesho.com'], ['Ather Energy', 'atherenergy.com'], ['Skyroot', 'skyroot.in'], ['Darwinbox', 'darwinbox.com'],
+  ['CleverTap', 'clevertap.com'], ['Juspay', 'juspay.in'], ['Urban Company', 'urbancompany.com'], ['Pixxel', 'pixxel.space'],
+];
+
+const COMPARE: [string, string, string][] = [
+  ['Who you email', 'Scraped lists, everyone at once', 'Founders ranked against your own resume'],
+  ['Why they should reply', 'Generic template with a first-name merge', 'Shared college, company, stack or project'],
+  ['Claims in the email', 'Whatever the AI invents', 'Only facts you confirmed, each one traceable'],
+  ['Contact data', 'Unverified guesses sold as "verified"', 'Source, pattern and MX status shown honestly'],
+  ['Sending', 'Bulk blasts from day one', 'You review, approve and test-send first'],
+];
+
+const FAQ: [string, string][] = [
+  ['Does Proofr email founders for me?', 'No. Every draft can only be test-sent to your own inbox, and the server enforces that rule. You decide what to send, from your own mailbox.'],
+  ['Where does the founder data come from?', 'A hand-curated set of 45 Indian startups and 102 founders, each linked to the company\'s own website and re-checked by a script for site, robots.txt and mail-server status.'],
+  ['Is there AI writing my emails?', 'No paid AI and no black box. Matching is a transparent weighted model and drafts are assembled from facts you confirmed, so nothing is invented.'],
+  ['Can I add my own list of startups?', 'Yes. Import a CSV and the records stay private to your account, with duplicate detection against the shared database.'],
+];
+
+function LogoMarquee() {
+  const row = [...LOGOS, ...LOGOS];
+  return (
+    <div className="relative overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+      <div className="flex w-max animate-[marquee_60s_linear_infinite] gap-3 hover:[animation-play-state:paused]">
+        {row.map(([name, domain], i) => (
+          <div key={i} className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-4 text-[13px] text-white/70">
+            <span className="grid size-6 place-items-center overflow-hidden rounded-full bg-white">
+              <img src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`} alt="" className="size-4" />
+            </span>
+            {name}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const STEPS = [
   { icon: FileText, title: 'Upload your resume', body: 'PDF or DOCX. Education, companies, skills and projects are extracted, and you confirm every field.' },
@@ -202,6 +244,10 @@ export default function LandingPage() {
             <HeroFilm />
           </Reveal>
         </div>
+        <div className="relative mx-auto max-w-6xl px-6 pb-16">
+          <p className="mb-5 text-center text-[12.5px] text-white/40">Founders from 45 Indian startups, every record linked to its source</p>
+          <LogoMarquee />
+        </div>
       </section>
 
       {/* ───────── Proof strip ───────── */}
@@ -258,6 +304,53 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* ───────── Comparison ───────── */}
+      <section className="mx-auto max-w-6xl px-6 pt-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-[13px] font-medium text-accent">Why it works</p>
+          <h2 className="mt-2 text-[34px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[42px]">Founders ignore spam. They answer relevance.</h2>
+        </div>
+        <div className="mt-12 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_24px_60px_-32px_rgb(0_0_0/0.25)]">
+          <div className="grid grid-cols-[1fr_1fr] border-b border-line text-[12.5px] font-medium sm:grid-cols-[0.8fr_1fr_1fr]">
+            <div className="hidden px-6 py-4 text-muted sm:block" />
+            <div className="px-6 py-4 text-muted">Mass cold-email tools</div>
+            <div className="flex items-center gap-2 bg-[#121211] px-6 py-4 text-white">
+              <span className="size-1.5 rounded-full bg-[#2dd4bf]" /> Proofr
+            </div>
+          </div>
+          {COMPARE.map(([k, them, us], i) => (
+            <div key={k} className={cn('grid grid-cols-[1fr_1fr] text-[13.5px] sm:grid-cols-[0.8fr_1fr_1fr]', i > 0 && 'border-t border-line')}>
+              <div className="col-span-2 px-6 pt-4 text-[12px] font-medium text-faint sm:col-span-1 sm:py-4 sm:text-[13px] sm:text-ink">{k}</div>
+              <div className="flex items-start gap-2 px-6 py-4 text-muted">
+                <X className="mt-0.5 size-4 shrink-0 text-faint" /> {them}
+              </div>
+              <div className="flex items-start gap-2 bg-accent-soft/50 px-6 py-4 font-medium text-ink">
+                <Check className="mt-0.5 size-4 shrink-0 text-accent" /> {us}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────── FAQ ───────── */}
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 pt-24 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+          <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.04em]">Questions, answered honestly.</h2>
+          <p className="mt-3 text-[14px] text-muted">Built for people who would rather send ten good emails than a thousand ignored ones.</p>
+        </div>
+        <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="group px-6 py-5 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[14.5px] font-medium">
+                {q}
+                <Plus className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-45" />
+              </summary>
+              <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
